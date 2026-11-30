@@ -1,0 +1,20 @@
+{
+  "id": "bingo",
+  "name": "Bingo",
+  "description": "Cross out the numbers, form 5 lines, and shout BINGO before your opponents.",
+  "worldId": "rewind-row",
+  "enabled": true,
+  "category": "NOSTALGIA",
+  "gameType": "CASUAL",
+  "providerId": "bingo-provider",
+  "assetPath": "assets/games/bingo",
+  "difficultyLevels": [
+    "EASY",
+    "NORMAL",
+    "HARD"
+  ],
+  "supportedModes": [
+    "SINGLE_PLAYER",
+    "MULTIPLAYER"
+  ]
+}

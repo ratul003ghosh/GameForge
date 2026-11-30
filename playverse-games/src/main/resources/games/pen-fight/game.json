@@ -1,0 +1,20 @@
+{
+  "id": "pen-fight",
+  "name": "Pen Fight",
+  "description": "Turn-based multiplayer tabletop battle flicking customized pens on various desks.",
+  "worldId": "rewind-row",
+  "enabled": true,
+  "category": "NOSTALGIA",
+  "gameType": "PHYSICS",
+  "providerId": "pen-fight-provider",
+  "assetPath": "assets/games/pen-fight",
+  "difficultyLevels": [
+    "EASY",
+    "NORMAL",
+    "HARD"
+  ],
+  "supportedModes": [
+    "SINGLE_PLAYER",
+    "MULTIPLAYER"
+  ]
+}

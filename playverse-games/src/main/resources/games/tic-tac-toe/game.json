@@ -1,0 +1,20 @@
+{
+  "id": "tic-tac-toe",
+  "name": "Tic-Tac-Toe",
+  "description": "The timeless 3x3 pencil grid showdown of X's and O's.",
+  "worldId": "rewind-row",
+  "enabled": true,
+  "category": "NOSTALGIA",
+  "gameType": "STRATEGY",
+  "providerId": "tic-tac-toe-provider",
+  "assetPath": "assets/games/tic-tac-toe",
+  "difficultyLevels": [
+    "EASY",
+    "NORMAL",
+    "HARD"
+  ],
+  "supportedModes": [
+    "SINGLE_PLAYER",
+    "MULTIPLAYER"
+  ]
+}
