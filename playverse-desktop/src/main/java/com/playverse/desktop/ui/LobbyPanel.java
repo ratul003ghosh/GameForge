@@ -29,7 +29,9 @@ import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
 
-/** Waiting room: who is here, which game, and (for the host) the start button. */
+/**
+ * Waiting room: who is here, which game, and (for the host) the start button.
+ */
 class LobbyPanel extends JPanel {
 
     private final MainWindow window;
@@ -37,7 +39,7 @@ class LobbyPanel extends JPanel {
     private final JPanel seats = new JPanel();
     private final JComboBox<GameType> gameBox = new JComboBox<>(new java.util.Vector<>(GameType.values()));
     private final JComboBox<Difficulty> levelBox = new JComboBox<>(Difficulty.values());
-    private final JComboBox<Integer> roundsBox = new JComboBox<>(new Integer[]{1, 3, 5});
+    private final JComboBox<Integer> roundsBox = new JComboBox<>(new Integer[] { 1, 3, 5 });
     private final JCheckBox publicBox = new JCheckBox("List this room for others to join");
     private final JButton addBot = Theme.button("Add a bot");
     private final JButton start = Theme.primary("Start match");
@@ -103,13 +105,15 @@ class LobbyPanel extends JPanel {
         grid.setOpaque(false);
         gameBox.setRenderer(new DefaultListCellRenderer() {
             @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean sel, boolean focus) {
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean sel,
+                    boolean focus) {
                 return super.getListCellRendererComponent(list, ((GameType) value).displayName(), index, sel, focus);
             }
         });
         levelBox.setRenderer(new DefaultListCellRenderer() {
             @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean sel, boolean focus) {
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean sel,
+                    boolean focus) {
                 return super.getListCellRendererComponent(list, Theme.nice(value), index, sel, focus);
             }
         });
@@ -156,7 +160,8 @@ class LobbyPanel extends JPanel {
     }
 
     private void sendSetting(String key, String value) {
-        if (updating) return;
+        if (updating)
+            return;
         ObjectNode msg = ServerConnection.message(MessageType.ROOM_SETTINGS);
         msg.put(key, value);
         window.send(msg);
@@ -214,7 +219,7 @@ class LobbyPanel extends JPanel {
         levelBox.setSelectedItem(Difficulty.parse(s.path("difficulty").asText(), Difficulty.NORMAL));
         roundsBox.setSelectedItem(s.path("rounds").asInt(3));
         publicBox.setSelected(s.path("isPublic").asBoolean());
-        for (JComponent c : new JComponent[]{gameBox, levelBox, roundsBox, publicBox}) {
+        for (JComponent c : new JComponent[] { gameBox, levelBox, roundsBox, publicBox }) {
             c.setEnabled(host);
         }
         addBot.setVisible(host);
@@ -227,7 +232,7 @@ class LobbyPanel extends JPanel {
                 : game.minPlayers() + " to " + game.maxPlayers();
         hint.setText(!host ? "Waiting for the host to start the match."
                 : ok ? game.displayName() + " with " + count + " players. Ready when you are."
-                : game.displayName() + " needs " + need + " players. This room has " + count + ".");
+                        : game.displayName() + " needs " + need + " players. This room has " + count + ".");
         updating = false;
     }
 

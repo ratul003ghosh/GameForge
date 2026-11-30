@@ -13,7 +13,8 @@ public enum Difficulty {
     }
 
     public static Difficulty parse(String val, Difficulty fallback) {
-        if (val == null) return fallback;
+        if (val == null)
+            return fallback;
         try {
             return Difficulty.valueOf(val.trim().toUpperCase());
         } catch (IllegalArgumentException e) {

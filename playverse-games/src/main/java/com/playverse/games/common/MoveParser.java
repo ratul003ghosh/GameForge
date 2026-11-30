@@ -3,7 +3,9 @@ package com.playverse.games.common;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.playverse.shared.model.GameType;
 
-/** Turns the JSON sent by a client into a typed {@link Move} for the given game. */
+/**
+ * Turns the JSON sent by a client into a typed {@link Move} for the given game.
+ */
 public final class MoveParser {
 
     private MoveParser() {
@@ -24,7 +26,8 @@ public final class MoveParser {
                 yield new Move.Line(orient.charAt(0), requireInt(move, "index"));
             }
             case "bingo" -> new Move.Call(requireInt(move, "number"));
-            case "bullseye", "pen-fight", "desk-duel" -> throw new IllegalMoveException("Use FLICK to move in this game");
+            case "bullseye", "pen-fight", "desk-duel" ->
+                throw new IllegalMoveException("Use FLICK to move in this game");
             default -> throw new IllegalMoveException("Unsupported move for game: " + id);
         };
     }

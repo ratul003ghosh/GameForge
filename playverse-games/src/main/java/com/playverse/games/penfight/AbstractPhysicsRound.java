@@ -13,7 +13,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Common logic for flick games: launching pens, stepping the world, building frames,
+ * Common logic for flick games: launching pens, stepping the world, building
+ * frames,
  * and the bot's "try many shots on a copy and keep the best one" planner.
  */
 public abstract class AbstractPhysicsRound extends AbstractRound implements PhysicsRound {
@@ -41,7 +42,10 @@ public abstract class AbstractPhysicsRound extends AbstractRound implements Phys
         this.shooter = other.shooter;
     }
 
-    /** The pen the current player will flick (Bullseye puts a fresh one down each shot). */
+    /**
+     * The pen the current player will flick (Bullseye puts a fresh one down each
+     * shot).
+     */
     protected abstract Body penForShot(String playerId);
 
     /** A pen left the playing area. */
@@ -95,7 +99,10 @@ public abstract class AbstractPhysicsRound extends AbstractRound implements Phys
         return PEN_HALF;
     }
 
-    /** Hook for turning the pen before it is flicked; Desk Duel pens keep their angle. */
+    /**
+     * Hook for turning the pen before it is flicked; Desk Duel pens keep their
+     * angle.
+     */
     protected void aimPen(Body pen, double vx, double vy) {
     }
 
@@ -187,7 +194,10 @@ public abstract class AbstractPhysicsRound extends AbstractRound implements Phys
         return withHandShake(best, difficulty, random);
     }
 
-    /** Bots are not perfect: add a little aiming and power error depending on difficulty. */
+    /**
+     * Bots are not perfect: add a little aiming and power error depending on
+     * difficulty.
+     */
     private static Move.Flick withHandShake(Move.Flick shot, Difficulty difficulty, Random random) {
         double angleError = switch (difficulty) {
             case EASY -> 0.24;

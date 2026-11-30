@@ -17,75 +17,82 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Read-only REST API used by the web client's home screen. Real-time play does not use HTTP;
+ * Read-only REST API used by the web client's home screen. Real-time play does
+ * not use HTTP;
  * it goes over the WebSocket (browser) or the TCP socket (desktop).
  */
 @RestController
 @RequestMapping("/api")
 public class ArenaRestController {
 
-    private final RoomManager rooms;
-    private final MatchRecordRepository matches;
-    private final PlayerProfileRepository profiles;
-    private final ServerMonitor monitor;
+        private final RoomManager rooms;
+        private final MatchRecordRepository matches;
+        private final PlayerProfileRepository profiles;
+        private final ServerMonitor monitor;
 
-    public ArenaRestController(RoomManager rooms, MatchRecordRepository matches,
-                               PlayerProfileRepository profiles, ServerMonitor monitor) {
-        this.rooms = rooms;
-        this.matches = matches;
-        this.profiles = profiles;
-        this.monitor = monitor;
-    }
+        public ArenaRestController(RoomManager rooms, MatchRecordRepository matches,
+                        PlayerProfileRepository profiles, ServerMonitor monitor) {
+                this.rooms = rooms;
+                this.matches = matches;
+                this.profiles = profiles;
+                this.monitor = monitor;
+        }
 
-    public record GameInfo(String id, String name, String summary, int minPlayers, int maxPlayers,
-                           String kind, String scoring) {
-    }
+        public record GameInfo(String id, String name, String summary, int minPlayers, int maxPlayers,
+                        String kind, String scoring) {
+        }
 
-    public record RoomInfo(String code, String game, String gameName, String host, int players, int maxPlayers) {
-    }
+        public record RoomInfo(String code, String game, String gameName, String host, int players, int maxPlayers) {
+        }
 
-    public record LeaderboardRow(String name, int played, int won, int winRate, Instant lastPlayed) {
-    }
+        public record LeaderboardRow(String name, int played, int won, int winRate, Instant lastPlayed) {
+        }
 
-    public record MatchRow(long id, String game, String gameName, String players, String winners,
-                           int rounds, Instant finishedAt) {
-    }
+        public record MatchRow(long id, String game, String gameName, String players, String winners,
+                        int rounds, Instant finishedAt) {
+        }
 
-    @GetMapping("/games")
-    public List<GameInfo> games() {
-        return GameType.values().stream()
-                .map(g -> new GameInfo(g.name(), g.displayName(), g.summary(), g.minPlayers(), g.maxPlayers(),
-                        g.kind().name(), g.scoring().name()))
-                .toList();
-    }
+        @GetMapping("/games")
+        public List<GameInfo> games() {
+                return GameType.values().stream()
+                                .map(g -> new GameInfo(g.name(), g.displayName(), g.summary(), g.minPlayers(),
+                                                g.maxPlayers(),
+                                                g.kind().name(), g.scoring().name()))
+                                .toList();
+        }
 
-    @GetMapping("/rooms")
-    public List<RoomInfo> rooms() {
-        return rooms.publicRooms().stream()
-                .map((RoomSummary r) -> new RoomInfo(r.code(), r.game().name(), r.gameName(), r.hostName(),
-                        r.players(), r.maxPlayers()))
-                .toList();
-    }
+        @GetMapping("/rooms")
+        public List<RoomInfo> rooms() {
+                return rooms.publicRooms().stream()
+                                .map((RoomSummary r) -> new RoomInfo(r.code(), r.game().name(), r.gameName(),
+                                                r.hostName(),
+                                                r.players(), r.maxPlayers()))
+                                .toList();
+        }
 
-    @GetMapping("/leaderboard")
-    public List<LeaderboardRow> leaderboard() {
-        return profiles.findTop10ByOrderByMatchesWonDescMatchesPlayedAscDisplayNameAsc().stream()
-                .map((PlayerProfile p) -> new LeaderboardRow(p.getDisplayName(), p.getMatchesPlayed(), p.getMatchesWon(),
-                        p.getMatchesPlayed() == 0 ? 0 : Math.round(100f * p.getMatchesWon() / p.getMatchesPlayed()),
-                        p.getLastPlayedAt()))
-                .toList();
-    }
+        @GetMapping("/leaderboard")
+        public List<LeaderboardRow> leaderboard() {
+                return profiles.findTop10ByOrderByMatchesWonDescMatchesPlayedAscDisplayNameAsc().stream()
+                                .map((PlayerProfile p) -> new LeaderboardRow(p.getDisplayName(), p.getMatchesPlayed(),
+                                                p.getMatchesWon(),
+                                                p.getMatchesPlayed() == 0 ? 0
+                                                                : Math.round(100f * p.getMatchesWon()
+                                                                                / p.getMatchesPlayed()),
+                                                p.getLastPlayedAt()))
+                                .toList();
+        }
 
-    @GetMapping("/matches/recent")
-    public List<MatchRow> recentMatches() {
-        return matches.findTop10ByOrderByFinishedAtDesc().stream()
-                .map((MatchRecord m) -> new MatchRow(m.getId(), m.getGameType().name(), m.getGameType().displayName(),
-                        m.getPlayers(), m.getWinners(), m.getRoundsPlayed(), m.getFinishedAt()))
-                .toList();
-    }
+        @GetMapping("/matches/recent")
+        public List<MatchRow> recentMatches() {
+                return matches.findTop10ByOrderByFinishedAtDesc().stream()
+                                .map((MatchRecord m) -> new MatchRow(m.getId(), m.getGameType().name(),
+                                                m.getGameType().displayName(),
+                                                m.getPlayers(), m.getWinners(), m.getRoundsPlayed(), m.getFinishedAt()))
+                                .toList();
+        }
 
-    @GetMapping("/server/status")
-    public ServerMonitor.Status status() {
-        return monitor.status();
-    }
+        @GetMapping("/server/status")
+        public ServerMonitor.Status status() {
+                return monitor.status();
+        }
 }
