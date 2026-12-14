@@ -115,7 +115,7 @@ public class DotsAndBoxesRound extends AbstractRound {
         return closed;
     }
 
-    private int sidesDrawn(int r, int c) {
+    int sidesDrawn(int r, int c) {
         int count = 0;
         if (h[r * n + c] >= 0) count++;
         if (h[(r + 1) * n + c] >= 0) count++;
@@ -170,49 +170,13 @@ public class DotsAndBoxesRound extends AbstractRound {
 
     @Override
     public Move chooseBotMove(Difficulty difficulty, Random random) {
-        List<Move.Line> free = freeLines();
-        if (difficulty == Difficulty.EASY && random.nextDouble() < 0.5) {
-            return free.get(random.nextInt(free.size()));
-        }
-        List<Move.Line> completing = new ArrayList<>();
-        List<Move.Line> safe = new ArrayList<>();
-        List<Move.Line> risky = new ArrayList<>();
-        for (Move.Line line : free) {
-            int[] before = countSidesAround(line);
-            if (before[1] > 0) {
-                completing.add(line);
-            } else if (before[0] > 0) {
-                risky.add(line);
-            } else {
-                safe.add(line);
-            }
-        }
-        if (!completing.isEmpty()) {
-            return completing.get(random.nextInt(completing.size()));
-        }
-        if (!safe.isEmpty()) {
-            return safe.get(random.nextInt(safe.size()));
-        }
-        if (difficulty != Difficulty.HARD) {
-            return risky.get(random.nextInt(risky.size()));
-        }
-        // Hard: give away as few boxes as possible.
-        Move.Line best = risky.get(0);
-        int fewest = Integer.MAX_VALUE;
-        for (Move.Line line : risky) {
-            int given = boxesGivenAway(line);
-            if (given < fewest) {
-                fewest = given;
-                best = line;
-            }
-        }
-        return best;
+        return DotsAndBoxesAI.chooseMove(this, difficulty, random);
     }
 
     /**
      * For the boxes touching this line, returns {boxes that would get a 3rd side, boxes that would be closed}.
      */
-    private int[] countSidesAround(Move.Line line) {
+    int[] countSidesAround(Move.Line line) {
         int third = 0;
         int closes = 0;
         for (int[] box : adjacentBoxes(line)) {
@@ -224,7 +188,7 @@ public class DotsAndBoxesRound extends AbstractRound {
     }
 
     /** Simulates the opponent greedily closing boxes after this line and counts them. */
-    private int boxesGivenAway(Move.Line line) {
+    int boxesGivenAway(Move.Line line) {
         DotsAndBoxesRound sim = new DotsAndBoxesRound(this);
         (line.orient() == 'H' ? sim.h : sim.v)[line.index()] = turnSeat;
         int given = 0;
@@ -259,7 +223,7 @@ public class DotsAndBoxesRound extends AbstractRound {
         return result;
     }
 
-    private List<Move.Line> freeLines() {
+    List<Move.Line> freeLines() {
         List<Move.Line> free = new ArrayList<>();
         for (int i = 0; i < h.length; i++) if (h[i] < 0) free.add(new Move.Line('H', i));
         for (int i = 0; i < v.length; i++) if (v[i] < 0) free.add(new Move.Line('V', i));

@@ -93,55 +93,7 @@ public class TicTacToeRound extends AbstractRound {
 
     @Override
     public Move chooseBotMove(Difficulty difficulty, Random random) {
-        List<Integer> free = freeCells(board);
-        double blunderChance = switch (difficulty) {
-            case EASY -> 0.6;
-            case NORMAL -> 0.2;
-            case HARD -> 0.0;
-        };
-        if (random.nextDouble() < blunderChance) {
-            return new Move.Cell(free.get(random.nextInt(free.size())));
-        }
-        int bestScore = Integer.MIN_VALUE;
-        List<Integer> best = new ArrayList<>();
-        for (int cell : free) {
-            board[cell] = turnSeat;
-            int score = -negamax(board, 1 - turnSeat, 1, Integer.MIN_VALUE + 1, Integer.MAX_VALUE);
-            board[cell] = -1;
-            if (score > bestScore) {
-                bestScore = score;
-                best.clear();
-                best.add(cell);
-            } else if (score == bestScore) {
-                best.add(cell);
-            }
-        }
-        return new Move.Cell(best.get(random.nextInt(best.size())));
-    }
-
-    /** Score from the point of view of {@code seat}, who is about to move. Faster wins score higher. */
-    private static int negamax(int[] b, int seat, int depth, int alpha, int beta) {
-        if (findWinLine(b, 1 - seat) != null) {
-            return -(10 - depth);
-        }
-        if (isFull(b)) {
-            return 0;
-        }
-        int best = Integer.MIN_VALUE + 1;
-        for (int cell = 0; cell < 9; cell++) {
-            if (b[cell] >= 0) {
-                continue;
-            }
-            b[cell] = seat;
-            int score = -negamax(b, 1 - seat, depth + 1, -beta, -alpha);
-            b[cell] = -1;
-            best = Math.max(best, score);
-            alpha = Math.max(alpha, score);
-            if (alpha >= beta) {
-                break;
-            }
-        }
-        return best;
+        return TicTacToeAI.chooseMove(board, turnSeat, difficulty, random);
     }
 
     static int[] findWinLine(int[] b, int seat) {
