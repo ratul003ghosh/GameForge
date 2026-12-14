@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.playverse.shared.model.Difficulty;
 import com.playverse.shared.model.GameType;
+import com.playverse.games.common.AiPersonality;
 import com.playverse.games.common.GameRound;
 import com.playverse.games.common.Move;
 import com.playverse.games.common.RoundContext;
@@ -32,38 +33,67 @@ public class DeskDuelRound extends AbstractPhysicsRound {
     private final String mode;
     private final String teams;
     private final Difficulty difficulty;
+    private final AiPersonality personality;
+    private final PenFightScenario scenario;
     private final int turnLimit;
     private int turnsTaken;
     private final Map<String, Integer> knockouts = new HashMap<>();
 
     public DeskDuelRound(RoundContext context) {
-        this(context,
-                context.prop("desk", "office"),
-                context.prop("mode", "classic"),
-                context.prop("teams", "ffa"),
-                context.prop("difficulty", Difficulty.NORMAL));
+        this(context, resolveScenario(context), context.prop("teams", "ffa"), context.prop("difficulty", Difficulty.NORMAL));
     }
 
-    private DeskDuelRound(RoundContext context, String desk, String mode, String teams, Difficulty difficulty) {
-        super(context, createWorld(desk, mode));
-        this.desk = desk;
-        this.mode = mode;
+    private static PenFightScenario resolveScenario(RoundContext context) {
+        PenFightScenario.Policy policy = PenFightScenario.Policy.parse(
+                String.valueOf(context.props().getOrDefault("scenarioPolicy", "FREE_PLAY")),
+                PenFightScenario.Policy.FREE_PLAY);
+        Long seed = null;
+        Object seedObj = context.props().get("scenarioSeed");
+        if (seedObj instanceof Number n) {
+            seed = n.longValue();
+        } else if (seedObj instanceof String s && !s.isBlank()) {
+            try {
+                seed = Long.parseLong(s.trim());
+            } catch (NumberFormatException ignored) {}
+        }
+        AiPersonality personality = AiPersonality.parse(
+                String.valueOf(context.props().getOrDefault("personality", "BALANCED")),
+                AiPersonality.BALANCED);
+        String opponentName = String.valueOf(context.props().getOrDefault("opponentName", ""));
+
+        boolean autoScenario = Boolean.parseBoolean(String.valueOf(context.props().getOrDefault("autoScenario", "false")));
+        if (autoScenario || (policy == PenFightScenario.Policy.CHAMPIONSHIP && seed != null)) {
+            PenFightScenario generated = PenFightScenarioGenerator.generate(policy, seed, opponentName);
+            if (context.props().containsKey("personality")) {
+                return new PenFightScenario(
+                        generated.seed(), generated.scenarioId(), generated.title(), generated.description(),
+                        generated.desk(), generated.environment(), generated.mode(), generated.formation(),
+                        generated.opponentName(), personality, generated.policy());
+            }
+            return generated;
+        }
+        String desk = context.prop("desk", "office");
+        String mode = context.prop("mode", "classic");
+        return PenFightScenarioGenerator.fromSettings(desk, mode, seed, opponentName, personality, policy);
+    }
+
+    private DeskDuelRound(RoundContext context, PenFightScenario scenario, String teams, Difficulty difficulty) {
+        super(context, createWorld(scenario.desk(), scenario.mode()));
+        this.scenario = scenario;
+        this.desk = scenario.desk();
+        this.mode = scenario.mode();
         this.teams = teams;
         this.difficulty = difficulty;
+        this.personality = scenario.personality();
 
         boolean isRoundDesk = "round".equalsIgnoreCase(desk) || "donut".equalsIgnoreCase(desk);
         double cx = isRoundDesk ? ROUND_RADIUS : WIDTH / 2;
         double cy = isRoundDesk ? ROUND_RADIUS : HEIGHT / 2;
-        double rx = isRoundDesk ? ("donut".equalsIgnoreCase(desk) ? 33 : 30) : 30;
-        double ry = isRoundDesk ? ("donut".equalsIgnoreCase(desk) ? 33 : 30) : 28;
 
-        int count = players.size();
-        for (int i = 0; i < count; i++) {
-            double around = -Math.PI / 2 + i * 2 * Math.PI / count;
-            String id = players.get(i);
-            double tilt = around + Math.PI / 2 + (context.random().nextDouble() - 0.5) * 0.9;
-            world.add(new Body(id, id, cx + Math.cos(around) * rx,
-                    cy + Math.sin(around) * ry, tilt, PEN_HALF, PEN_RADIUS, 1));
+        Random scenarioRng = new Random(scenario.seed());
+        List<Body> startBodies = PenFightScenarioGenerator.createStartingBodies(scenario, players, scenarioRng);
+        for (Body b : startBodies) {
+            world.add(b);
         }
 
         // Add obstacles in messy mode
@@ -73,7 +103,7 @@ public class DeskDuelRound extends AbstractPhysicsRound {
             world.add(new Body("eraser", "obstacle", cx - 4, cy + 22, 0.4, 4.0, 3.5, 999));
         }
 
-        turnLimit = 12 * count;
+        turnLimit = 12 * players.size();
     }
 
     private static PhysicsWorld createWorld(String desk, String mode) {
@@ -98,9 +128,19 @@ public class DeskDuelRound extends AbstractPhysicsRound {
         this.mode = other.mode;
         this.teams = other.teams;
         this.difficulty = other.difficulty;
+        this.personality = other.personality;
+        this.scenario = other.scenario;
         this.turnLimit = other.turnLimit;
         this.turnsTaken = other.turnsTaken;
         this.knockouts.putAll(other.knockouts);
+    }
+
+    public PenFightScenario scenario() {
+        return scenario;
+    }
+
+    public Map<String, Integer> knockouts() {
+        return Collections.unmodifiableMap(knockouts);
     }
 
     @Override
@@ -145,7 +185,7 @@ public class DeskDuelRound extends AbstractPhysicsRound {
 
     private void advanceOrFinish() {
         List<String> alive = alivePlayers();
-        boolean isTeams = "teams".equalsIgnoreCase(teams);
+        boolean isTeams = "teams".equalsIgnoreCase(teams) || "rvb".equalsIgnoreCase(teams);
 
         if (isTeams) {
             // Team 0 = Blue (even seats in original players list), Team 1 = Red (odd seats)
@@ -216,11 +256,40 @@ public class DeskDuelRound extends AbstractPhysicsRound {
     // ------------------------------------------------------------------ bots
 
     @Override
+    protected AiPersonality aiPersonality() {
+        return personality != null ? personality : AiPersonality.BALANCED;
+    }
+
+    @Override
+    protected String primaryTargetName(String playerId) {
+        Body mine = world.find(playerId);
+        if (mine == null) return "Opponent";
+        boolean isTeams = "teams".equalsIgnoreCase(teams) || "rvb".equalsIgnoreCase(teams);
+        int myTeam = players.indexOf(playerId) % 2;
+        String bestName = "Opponent";
+        double bestDist = Double.MAX_VALUE;
+        for (Body b : world.bodies()) {
+            if (b.isOut() || b.owner().equals(playerId) || "obstacle".equals(b.owner())) continue;
+            if (isTeams && players.indexOf(b.owner()) % 2 == myTeam) continue;
+            double d = Math.hypot(b.x() - mine.x(), b.y() - mine.y());
+            if (d < bestDist) {
+                bestDist = d;
+                bestName = name(b.owner());
+            }
+        }
+        return bestName;
+    }
+
+    @Override
     protected List<Move.Flick> candidateShots(Random random) {
         String me = currentPlayer();
         Body mine = world.find(me);
         List<Move.Flick> shots = new ArrayList<>();
-        boolean isTeams = "teams".equalsIgnoreCase(teams);
+        if (mine == null) {
+            shots.add(new Move.Flick(MAX_SPEED * 0.5, 0));
+            return shots;
+        }
+        boolean isTeams = "teams".equalsIgnoreCase(teams) || "rvb".equalsIgnoreCase(teams);
         int myTeam = players.indexOf(me) % 2;
 
         for (Body other : world.bodies()) {
@@ -228,14 +297,13 @@ public class DeskDuelRound extends AbstractPhysicsRound {
                 continue;
             }
             if (isTeams && players.indexOf(other.owner()) % 2 == myTeam) {
-                // Don't target own teammate
                 continue;
             }
-            // Aim at target pen
-            for (double along : new double[]{0, -0.65, 0.65}) {
+            // Aim at center, tip, and tail of opponent pen across multiple deflection angles and speeds
+            for (double along : new double[]{0, -0.7, 0.7}) {
                 double tx = other.x() + Math.cos(other.angle()) * other.halfLength() * along;
                 double ty = other.y() + Math.sin(other.angle()) * other.halfLength() * along;
-                for (double offset : new double[]{0, -0.08, 0.08}) {
+                for (double offset : new double[]{0, -0.06, 0.06, -0.14, 0.14}) {
                     for (double power : new double[]{1.0, 0.85, 0.7, 0.55}) {
                         double angle = Math.atan2(ty - mine.y(), tx - mine.x()) + offset;
                         double speed = MAX_SPEED * power;
@@ -244,6 +312,20 @@ public class DeskDuelRound extends AbstractPhysicsRound {
                 }
             }
         }
+
+        // Also include safe center-repositioning candidates (helpful when near edge or playing defensively)
+        boolean isRoundDesk = "round".equalsIgnoreCase(desk) || "donut".equalsIgnoreCase(desk);
+        double cx = isRoundDesk ? ROUND_RADIUS : WIDTH / 2;
+        double cy = isRoundDesk ? ROUND_RADIUS : HEIGHT / 2;
+        double toCenterAngle = Math.atan2(cy - mine.y(), cx - mine.x());
+        for (double offset : new double[]{0, -0.25, 0.25}) {
+            for (double power : new double[]{0.25, 0.4}) {
+                shots.add(new Move.Flick(
+                        Math.cos(toCenterAngle + offset) * (MAX_SPEED * power),
+                        Math.sin(toCenterAngle + offset) * (MAX_SPEED * power)));
+            }
+        }
+
         if (shots.isEmpty()) {
             shots.add(new Move.Flick(MAX_SPEED * 0.5, 0));
         }
@@ -253,25 +335,78 @@ public class DeskDuelRound extends AbstractPhysicsRound {
 
     @Override
     protected double evaluate(String playerId) {
+        return evaluate(playerId, difficulty != null ? difficulty : Difficulty.NORMAL);
+    }
+
+    @Override
+    protected double evaluate(String playerId, Difficulty evalDiff) {
         double score = 0;
         boolean isRoundDesk = "round".equalsIgnoreCase(desk) || "donut".equalsIgnoreCase(desk);
         double cx = isRoundDesk ? ROUND_RADIUS : WIDTH / 2;
         double cy = isRoundDesk ? ROUND_RADIUS : HEIGHT / 2;
-        boolean isTeams = "teams".equalsIgnoreCase(teams);
+        boolean isTeams = "teams".equalsIgnoreCase(teams) || "rvb".equalsIgnoreCase(teams);
         int myTeam = players.indexOf(playerId) % 2;
+
+        // Personality weight modulation (style without replacing intelligence)
+        AiPersonality p = aiPersonality();
+        double koWeight = switch (p) {
+            case AGGRESSIVE -> 1.40;
+            case DEFENSIVE -> 0.85;
+            case OPPORTUNISTIC -> 1.20;
+            case PRECISION -> 1.15;
+            case BALANCED -> 1.0;
+        };
+        double selfSafeWeight = switch (p) {
+            case AGGRESSIVE -> 0.80;
+            case DEFENSIVE -> 1.45;
+            case OPPORTUNISTIC -> 0.95;
+            case PRECISION -> 1.25;
+            case BALANCED -> 1.0;
+        };
 
         for (Body body : world.bodies()) {
             if ("obstacle".equals(body.owner())) continue;
-            double fromCentre = Math.hypot((body.x() - cx) * (HEIGHT / WIDTH), body.y() - cy) * 1.3;
-            boolean isTeammate = isTeams && (players.indexOf(body.owner()) % 2 == myTeam);
+            boolean isAlly = body.owner().equals(playerId)
+                    || (isTeams && players.indexOf(body.owner()) % 2 == myTeam);
 
-            if (body.owner().equals(playerId) || isTeammate) {
-                score += body.isOut() ? -60 : -fromCentre * 0.08;
+            double edgeDist = distanceToDanger(body, isRoundDesk, cx, cy);
+            double edgeRisk = Math.max(0, 18.0 - edgeDist) / 18.0; // 0 = safe center, 1 = on brink
+
+            if (isAlly) {
+                if (body.isOut()) {
+                    score -= (evalDiff == Difficulty.EASY ? 55.0 : 95.0) * selfSafeWeight;
+                } else if (evalDiff != Difficulty.EASY) {
+                    // Self-preservation: penalize leaving own pen near edge or donut hole
+                    double marginPenalty = evalDiff == Difficulty.HARD ? 22.0 : 10.0;
+                    score -= edgeRisk * marginPenalty * selfSafeWeight;
+                }
             } else {
-                score += body.isOut() ? 25 : fromCentre * 0.06;
+                if (body.isOut()) {
+                    score += (evalDiff == Difficulty.EASY ? 30.0 : 48.0) * koWeight;
+                } else if (evalDiff != Difficulty.EASY) {
+                    // Reward pushing opponent toward danger edge/donut hole
+                    double trapBonus = evalDiff == Difficulty.HARD ? 16.0 : 8.0;
+                    score += edgeRisk * trapBonus * koWeight;
+                }
             }
         }
         return score;
+    }
+
+    private double distanceToDanger(Body body, boolean isRoundDesk, double cx, double cy) {
+        if (isRoundDesk) {
+            double r = world.maxX() / 2.0;
+            double d = Math.hypot(body.x() - cx, body.y() - cy);
+            double outerMargin = r - d;
+            if (world.innerRadius() > 0) {
+                double innerMargin = d - world.innerRadius();
+                return Math.min(outerMargin, innerMargin);
+            }
+            return outerMargin;
+        }
+        double dx = Math.min(body.x() - world.minX(), world.maxX() - body.x());
+        double dy = Math.min(body.y() - world.minY(), world.maxY() - body.y());
+        return Math.min(dx, dy);
     }
 
     @Override
@@ -289,6 +424,22 @@ public class DeskDuelRound extends AbstractPhysicsRound {
         view.put("mode", mode);
         view.put("desk", desk);
         view.put("teams", teams);
+        ObjectNode koNode = view.putObject("knockouts");
+        knockouts.forEach(koNode::put);
+        if (scenario != null) {
+            ObjectNode sc = view.putObject("scenario");
+            sc.put("id", scenario.scenarioId());
+            sc.put("title", scenario.title());
+            sc.put("description", scenario.description());
+            sc.put("seed", String.valueOf(scenario.seed()));
+            sc.put("desk", scenario.desk());
+            sc.put("environment", scenario.environment());
+            sc.put("mode", scenario.mode());
+            sc.put("formation", scenario.formation().name());
+            sc.put("opponentName", scenario.opponentName());
+            sc.put("personality", scenario.personality().name());
+            sc.put("policy", scenario.policy().name());
+        }
         return view;
     }
 }

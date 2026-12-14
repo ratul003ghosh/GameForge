@@ -4,6 +4,9 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.playverse.shared.model.Difficulty;
 import com.playverse.games.common.AbstractRound;
+import com.playverse.games.common.AiDecisionDebug;
+import com.playverse.games.common.AiPersonality;
+import com.playverse.games.common.AiTurnState;
 import com.playverse.games.common.IllegalMoveException;
 import com.playverse.games.common.Move;
 import com.playverse.games.common.PhysicsRound;
@@ -28,6 +31,8 @@ public abstract class AbstractPhysicsRound extends AbstractRound implements Phys
     protected int turnSeat;
     protected boolean moving;
     protected String shooter;
+    protected volatile AiTurnState aiTurnState = AiTurnState.WAITING_FOR_TURN;
+    protected volatile AiDecisionDebug lastAiDebug;
 
     protected AbstractPhysicsRound(RoundContext context, PhysicsWorld world) {
         super(context);
@@ -40,6 +45,8 @@ public abstract class AbstractPhysicsRound extends AbstractRound implements Phys
         this.turnSeat = other.turnSeat;
         this.moving = other.moving;
         this.shooter = other.shooter;
+        this.aiTurnState = other.aiTurnState;
+        this.lastAiDebug = other.lastAiDebug;
     }
 
     /**
@@ -164,7 +171,62 @@ public abstract class AbstractPhysicsRound extends AbstractRound implements Phys
         view.put("friction", PhysicsWorld.FRICTION);
         view.put("moving", moving);
         view.set("bodies", frame());
+        if (lastAiDebug != null) {
+            ObjectNode dbg = view.putObject("aiDebug");
+            dbg.put("playerId", lastAiDebug.playerId());
+            dbg.put("difficulty", lastAiDebug.difficulty());
+            dbg.put("personality", lastAiDebug.personality());
+            dbg.put("target", lastAiDebug.target());
+            dbg.put("candidatesEvaluated", lastAiDebug.candidatesEvaluated());
+            dbg.put("selectedAngleDeg", lastAiDebug.selectedAngleDeg());
+            dbg.put("selectedPowerPct", lastAiDebug.selectedPowerPct());
+            dbg.put("evaluationScore", lastAiDebug.evaluationScore());
+            dbg.put("expectedKnockout", lastAiDebug.expectedKnockout());
+            dbg.put("turnState", aiTurnState.name());
+        } else {
+            ObjectNode dbg = view.putObject("aiDebug");
+            dbg.put("turnState", aiTurnState.name());
+        }
         return view;
+    }
+
+    public AiTurnState aiTurnState() {
+        return aiTurnState;
+    }
+
+    public void setAiTurnState(AiTurnState state) {
+        if (state != null) {
+            this.aiTurnState = state;
+        }
+    }
+
+    public AiDecisionDebug lastAiDebug() {
+        return lastAiDebug;
+    }
+
+    public void recordAiDebug(AiDecisionDebug debug) {
+        this.lastAiDebug = debug;
+    }
+
+    protected AiPersonality aiPersonality() {
+        return AiPersonality.BALANCED;
+    }
+
+    protected double evaluate(String playerId, Difficulty difficulty) {
+        return evaluate(playerId);
+    }
+
+    protected String primaryTargetName(String playerId) {
+        return "Opponent";
+    }
+
+    protected int outCount() {
+        int out = 0;
+        for (Body b : world.bodies()) {
+            if (!"obstacle".equals(b.owner()) && b.isOut())
+                out++;
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ bots
@@ -173,42 +235,69 @@ public abstract class AbstractPhysicsRound extends AbstractRound implements Phys
     public Move chooseBotMove(Difficulty difficulty, Random random) {
         String me = currentPlayer();
         int tries = switch (difficulty) {
-            case EASY -> 4;
-            case NORMAL -> 24;
-            case HARD -> 72;
+            case EASY -> 8;
+            case NORMAL -> 28;
+            case HARD -> 84;
         };
+        int beforeOut = outCount();
         List<Move.Flick> candidates = candidateShots(random);
+        int evaluated = Math.min(tries, candidates.size());
         Move.Flick best = candidates.get(0);
         double bestScore = Double.NEGATIVE_INFINITY;
-        for (int i = 0; i < Math.min(tries, candidates.size()); i++) {
+        boolean bestExpectedKo = false;
+
+        for (int i = 0; i < evaluated; i++) {
             Move.Flick shot = candidates.get(i);
             AbstractPhysicsRound sim = (AbstractPhysicsRound) copy();
             sim.apply(me, shot);
             sim.runToRest();
-            double score = sim.evaluate(me);
+            double score = sim.evaluate(me, difficulty);
             if (score > bestScore) {
                 bestScore = score;
                 best = shot;
+                Body simMine = sim.world.find(me);
+                boolean mineSafe = simMine != null && !simMine.isOut();
+                bestExpectedKo = mineSafe && sim.outCount() > beforeOut;
             }
         }
-        return withHandShake(best, difficulty, random);
+
+        Move.Flick finalShot = withHandShake(best, difficulty, aiPersonality(), random);
+        double angleDeg = Math.round(Math.toDegrees(Math.atan2(finalShot.vy(), finalShot.vx())) * 10.0) / 10.0;
+        int powerPct = (int) Math.round(Math.hypot(finalShot.vx(), finalShot.vy()) / MAX_SPEED * 100.0);
+        this.lastAiDebug = new AiDecisionDebug(
+                me,
+                difficulty.name(),
+                aiPersonality().name(),
+                primaryTargetName(me),
+                evaluated,
+                angleDeg,
+                powerPct,
+                Math.round(bestScore * 100.0) / 100.0,
+                bestExpectedKo,
+                AiTurnState.SELECTING_SHOT);
+        return finalShot;
     }
 
     /**
-     * Bots are not perfect: add a little aiming and power error depending on
-     * difficulty.
+     * Bots are not perfect: add aiming and power variance depending on difficulty
+     * and personality.
      */
-    private static Move.Flick withHandShake(Move.Flick shot, Difficulty difficulty, Random random) {
+    private static Move.Flick withHandShake(Move.Flick shot, Difficulty difficulty, AiPersonality personality,
+            Random random) {
         double angleError = switch (difficulty) {
-            case EASY -> 0.24;
-            case NORMAL -> 0.06;
+            case EASY -> 0.22;
+            case NORMAL -> 0.055;
             case HARD -> 0.008;
         };
         double powerError = switch (difficulty) {
-            case EASY -> 0.30;
-            case NORMAL -> 0.09;
-            case HARD -> 0.015;
+            case EASY -> 0.26;
+            case NORMAL -> 0.08;
+            case HARD -> 0.012;
         };
+        if (personality == AiPersonality.PRECISION) {
+            angleError *= 0.65;
+            powerError *= 0.7;
+        }
         double angle = Math.atan2(shot.vy(), shot.vx()) + random.nextGaussian() * angleError;
         double speed = Math.hypot(shot.vx(), shot.vy()) * (1 + random.nextGaussian() * powerError);
         speed = Math.max(10, Math.min(MAX_SPEED, speed));
