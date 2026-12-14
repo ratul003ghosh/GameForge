@@ -40,6 +40,10 @@ public enum MessageType {
     CHAT,
     /** {} reply to PING. */
     PONG,
+    /** {} pause solo game timer and bot thinking. */
+    PAUSE,
+    /** {} resume solo game timer and bot thinking. */
+    RESUME,
 
     // ---- server -> client ----
     /** {playerId, name, color, tcpPort} handshake accepted. */

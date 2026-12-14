@@ -3,8 +3,6 @@ package com.playverse.server.persistence;
 import com.playverse.shared.model.GameType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -22,9 +20,8 @@ public class MatchRecord {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 32)
-    private GameType gameType;
+    @Column(name = "game_type", nullable = false, length = 64)
+    private String gameType;
 
     @Column(nullable = false, length = 8)
     private String roomCode;
@@ -53,7 +50,7 @@ public class MatchRecord {
 
     public MatchRecord(GameType gameType, String roomCode, Instant startedAt, Instant finishedAt,
                        int roundsPlayed, int humanPlayers, String players, String winners) {
-        this.gameType = gameType;
+        this.gameType = gameType != null ? gameType.id() : "unknown";
         this.roomCode = roomCode;
         this.startedAt = startedAt;
         this.finishedAt = finishedAt;
@@ -64,7 +61,7 @@ public class MatchRecord {
     }
 
     public Long getId() { return id; }
-    public GameType getGameType() { return gameType; }
+    public GameType getGameType() { return GameType.parse(gameType); }
     public String getRoomCode() { return roomCode; }
     public Instant getStartedAt() { return startedAt; }
     public Instant getFinishedAt() { return finishedAt; }

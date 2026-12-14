@@ -9,6 +9,7 @@ import com.playverse.shared.protocol.MessageType;
 import com.playverse.shared.protocol.Protocol;
 import com.playverse.server.config.ArenaProperties;
 import com.playverse.server.config.NamedThreadFactory;
+import com.playverse.games.common.AiTurnState;
 import com.playverse.games.common.GameEvent;
 import com.playverse.games.common.GameRound;
 import com.playverse.games.common.IllegalMoveException;
@@ -17,6 +18,9 @@ import com.playverse.games.common.Move;
 import com.playverse.games.common.MoveParser;
 import com.playverse.games.common.PhysicsRound;
 import com.playverse.games.common.RoundOutcome;
+import com.playverse.games.dotsboxes.DotsAndBoxesRound;
+import com.playverse.games.penfight.AbstractPhysicsRound;
+import com.playverse.games.penfight.DeskDuelRound;
 import com.playverse.server.net.ClientSession;
 import com.playverse.server.net.Messages;
 import com.playverse.server.persistence.MatchHistoryService;
@@ -84,6 +88,8 @@ public class GameRoom {
     private int frameCount;
     private int botCounter;
     private boolean closed;
+    private boolean paused;
+    private long pausedRemainingMs;
 
     // ---------- published for other threads ----------
     private volatile RoomSummary summary;
@@ -266,6 +272,52 @@ public class GameRoom {
         });
     }
 
+    public void pause(ClientSession session) {
+        execute(() -> {
+            if (!requirePlaying(session)) return;
+            long humans = players.values().stream().filter(RoomPlayer::isConnectedHuman).count();
+            if (humans > 1 || paused) return;
+            paused = true;
+            cancel(turnTimer);
+            cancel(roundBreak);
+            pausedRemainingMs = turnEndsAt > 0 ? Math.max(1000L, turnEndsAt - System.currentTimeMillis()) : 0;
+            turnEndsAt = 0;
+            broadcastState();
+        });
+    }
+
+    public void resume(ClientSession session) {
+        execute(() -> {
+            if (!requirePlaying(session) || !paused) return;
+            paused = false;
+            GameRound round = match == null ? null : match.round();
+            if (round != null && round.isOver()) {
+                if (match.isFinished()) {
+                    finishMatch();
+                } else {
+                    startRound();
+                }
+                return;
+            }
+            if (round != null && !(round instanceof PhysicsRound p && p.isMoving())) {
+                String current = round.currentPlayer();
+                RoomPlayer player = current == null ? null : players.get(current);
+                int seq = ++turnSeq;
+                if (player == null || player.isBotControlled()) {
+                    turnEndsAt = 0;
+                    turnTimer = scheduleForTurn(seq, 400L, () -> askBot(seq));
+                } else {
+                    long limitMs = pausedRemainingMs > 0 ? pausedRemainingMs
+                            : (settings.timer() <= 0 ? 999_000L : settings.timer() * 1000L);
+                    turnEndsAt = System.currentTimeMillis() + limitMs;
+                    turnTimer = scheduleForTurn(seq, limitMs, () -> onTimeout(seq));
+                }
+            }
+            pausedRemainingMs = 0;
+            broadcastState();
+        });
+    }
+
     public void chat(ClientSession session, String rawText) {
         execute(() -> {
             RoomPlayer sender = players.get(session.id());
@@ -387,7 +439,10 @@ public class GameRoom {
             colors.add(p.color().toUpperCase());
         });
         String id = "bot-" + code + "-" + (++botCounter);
-        players.put(id, RoomPlayer.bot(id, BotRoster.pickName(names, random), BotRoster.pickColor(colors, random)));
+        String botName = (botCounter == 1 && settings.opponentName() != null && !settings.opponentName().isBlank())
+                ? settings.opponentName()
+                : BotRoster.pickName(names, random);
+        players.put(id, RoomPlayer.bot(id, botName, BotRoster.pickColor(colors, random)));
     }
 
     private void removeHuman(ClientSession session, String chatLine) {
@@ -461,13 +516,17 @@ public class GameRoom {
         }
         Map<String, String> names = new LinkedHashMap<>();
         players.values().forEach(p -> names.put(p.id(), p.name()));
-        Map<String, Object> props = Map.of(
-                "mode", settings.mode(),
-                "desk", settings.desk(),
-                "teams", settings.teams(),
-                "difficulty", settings.difficulty(),
-                "timer", settings.timer()
-        );
+        Map<String, Object> props = new java.util.HashMap<>();
+        props.put("mode", settings.mode());
+        props.put("desk", settings.desk());
+        props.put("teams", settings.teams());
+        props.put("difficulty", settings.difficulty());
+        props.put("timer", settings.timer());
+        props.put("scenarioPolicy", settings.scenarioPolicy());
+        props.put("autoScenario", settings.autoScenario());
+        if (settings.scenarioSeed() != null) props.put("scenarioSeed", settings.scenarioSeed());
+        if (settings.opponentName() != null) props.put("opponentName", settings.opponentName());
+        if (settings.personality() != null) props.put("personality", settings.personality());
         match = new Match(game, new ArrayList<>(players.keySet()), names, settings.rounds(), random, props);
         status = RoomStatus.PLAYING;
         broadcastRoom();
@@ -505,6 +564,9 @@ public class GameRoom {
         }
         RoomPlayer player = players.get(current);
         if (player == null || player.isBotControlled()) {
+            if (round instanceof AbstractPhysicsRound phys) {
+                phys.setAiTurnState(AiTurnState.WAITING_FOR_TURN);
+            }
             turnEndsAt = 0;
             long think = Math.min(limitMs / 2, rules.botThinkMinMs()
                     + random.nextInt(Math.max(1, rules.botThinkMaxMs() - rules.botThinkMinMs())));
@@ -518,19 +580,35 @@ public class GameRoom {
 
     /** Runs the bot's search on the AI pool; the answer comes back to the loop thread. */
     private void askBot(int seq) {
-        GameRound snapshot = match.round().copy();
+        if (paused) return;
+        GameRound liveRound = match.round();
+        if (liveRound instanceof AbstractPhysicsRound phys) {
+            phys.setAiTurnState(AiTurnState.ANALYZING);
+        }
+        GameRound snapshot = liveRound.copy();
         String botId = snapshot.currentPlayer();
+        if (botId == null) return;
         Difficulty difficulty = players.get(botId).isHuman() ? Difficulty.NORMAL : settings.difficulty();
         long seed = random.nextLong();
         CompletableFuture
-                .supplyAsync(() -> snapshot.chooseBotMove(difficulty, new Random(seed)), aiExecutor)
-                .whenCompleteAsync((move, error) -> {
-                    if (closed || seq != turnSeq) return;
+                .supplyAsync(() -> {
+                    Move move = snapshot.chooseBotMove(difficulty, new Random(seed));
+                    return new Object[]{move, snapshot instanceof AbstractPhysicsRound p ? p.lastAiDebug() : null};
+                }, aiExecutor)
+                .whenCompleteAsync((res, error) -> {
+                    if (closed || paused || seq != turnSeq) return;
                     try {
                         if (error != null) {
                             log.warn("Bot in room {} failed to move", code, error);
                             onTimeout(seq);
                         } else {
+                            Move move = (Move) res[0];
+                            if (match != null && match.round() instanceof AbstractPhysicsRound livePhys) {
+                                if (res[1] instanceof com.playverse.games.common.AiDecisionDebug dbg) {
+                                    livePhys.recordAiDebug(dbg);
+                                }
+                                livePhys.setAiTurnState(AiTurnState.EXECUTING_SHOT);
+                            }
                             applyMove(botId, move);
                         }
                     } catch (RuntimeException e) {
@@ -542,7 +620,7 @@ public class GameRoom {
     }
 
     private void onTimeout(int seq) {
-        if (seq != turnSeq || match == null) return;
+        if (paused || seq != turnSeq || match == null) return;
         GameRound round = match.round();
         if (round.isOver() || (round instanceof PhysicsRound p && p.isMoving())) return;
         turnSeq++;
@@ -570,9 +648,12 @@ public class GameRoom {
     /** Steps the simulation 60 times a second and streams 30 frames a second to everyone. */
     private void startPhysics(PhysicsRound physics) {
         frameCount = 0;
+        if (physics instanceof AbstractPhysicsRound phys) {
+            phys.setAiTurnState(AiTurnState.WAITING_FOR_PHYSICS);
+        }
         broadcastState();
         physicsTicker = loop.scheduleAtFixedRate(() -> {
-            if (closed) return;
+            if (closed || paused) return;
             try {
                 physics.step(PHYSICS_DT);
                 frameCount++;
@@ -588,6 +669,9 @@ public class GameRoom {
                     broadcast(frame);
                 }
                 if (still) {
+                    if (physics instanceof AbstractPhysicsRound phys) {
+                        phys.setAiTurnState(AiTurnState.TURN_COMPLETED);
+                    }
                     cancel(physicsTicker);
                     broadcastEvents(physics);
                     afterTurn();
@@ -634,6 +718,28 @@ public class GameRoom {
 
         ObjectNode over = Messages.of(MessageType.MATCH_OVER);
         over.put("game", match.type().name());
+        over.put("championshipRound", settings.championshipRound());
+        if (settings.championshipRunId() != null) {
+            over.put("championshipRunId", settings.championshipRunId());
+        }
+        over.put("difficulty", settings.difficulty().name());
+        if (match.lastOutcome() != null) {
+            over.put("outcomeSummary", match.lastOutcome().summary());
+        }
+        if (match.round() instanceof DeskDuelRound dd) {
+            ObjectNode nativeStats = over.putObject("nativeStats");
+            ObjectNode ko = nativeStats.putObject("knockouts");
+            dd.knockouts().forEach(ko::put);
+            if (dd.scenario() != null) {
+                nativeStats.put("scenarioTitle", dd.scenario().title());
+                nativeStats.put("scenarioSeed", String.valueOf(dd.scenario().seed()));
+                nativeStats.put("desk", dd.scenario().desk());
+            }
+        } else if (match.round() instanceof DotsAndBoxesRound db) {
+            ObjectNode nativeStats = over.putObject("nativeStats");
+            ObjectNode boxes = nativeStats.putObject("boxCounts");
+            db.livePoints().forEach(boxes::put);
+        }
         ArrayNode list = over.putArray("standings");
         for (Match.Standing s : standings) {
             ObjectNode row = list.addObject();
@@ -714,6 +820,7 @@ public class GameRoom {
         ObjectNode message = Messages.of(MessageType.STATE);
         ObjectNode state = message.putObject("state");
         state.put("game", match.type().name());
+        state.put("paused", paused);
         state.put("phase", phase(round));
         state.put("round", match.roundNumber());
         state.put("totalRounds", match.totalRounds());

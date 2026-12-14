@@ -93,14 +93,10 @@ public class MessageRouter {
         }
         switch (type) {
             case LIST_ROOMS -> session.send(roomList());
-            case CREATE_ROOM -> rooms.create(session, game(msg), difficulty(msg), msg.path("rounds").asInt(3),
-                    msg.path("isPublic").asBoolean(true), msg.path("bots").asInt(0), false,
-                    msg.path("mode").asText("classic"), msg.path("desk").asText("office"),
-                    msg.path("timer").asInt(15), msg.path("teams").asText("ffa"));
-            case QUICK_PLAY -> rooms.create(session, game(msg), difficulty(msg), msg.path("rounds").asInt(3),
-                    false, Math.max(1, msg.path("bots").asInt(1)), true,
-                    msg.path("mode").asText("classic"), msg.path("desk").asText("office"),
-                    msg.path("timer").asInt(15), msg.path("teams").asText("ffa"));
+            case CREATE_ROOM -> rooms.createWithSettings(session, buildSettings(msg, msg.path("isPublic").asBoolean(true)),
+                    msg.path("bots").asInt(0), false);
+            case QUICK_PLAY -> rooms.createWithSettings(session, buildSettings(msg, false),
+                    Math.max(1, msg.path("bots").asInt(1)), true);
             case JOIN_ROOM -> rooms.join(session, msg.path("code").asText(""));
             case LEAVE_ROOM -> rooms.leaveCurrent(session);
             default -> inRoom(session, type, msg);
@@ -123,6 +119,8 @@ public class MessageRouter {
             case BACK_TO_LOBBY -> room.backToLobby(session);
             case MOVE -> room.move(session, msg.get("move"));
             case FLICK -> room.flick(session, msg);
+            case PAUSE -> room.pause(session);
+            case RESUME -> room.resume(session);
             case CHAT -> room.chat(session, msg.path("text").asText(""));
             default -> session.send(Messages.error("BAD_MESSAGE", type + " can't be sent by a client"));
         }
@@ -161,6 +159,27 @@ public class MessageRouter {
             node.put("maxPlayers", room.maxPlayers());
         }
         return message;
+    }
+
+    private static com.playverse.server.room.RoomSettings buildSettings(JsonNode msg, boolean isPublic) {
+        com.playverse.server.room.RoomSettings settings = new com.playverse.server.room.RoomSettings(
+                game(msg),
+                difficulty(msg),
+                msg.path("rounds").asInt(3),
+                isPublic,
+                msg.path("mode").asText("classic"),
+                msg.path("desk").asText("office"),
+                msg.path("timer").asInt(15),
+                msg.path("teams").asText("ffa")
+        );
+        if (msg.hasNonNull("scenarioSeed")) settings.scenarioSeed(msg.get("scenarioSeed").asText());
+        if (msg.hasNonNull("scenarioPolicy")) settings.scenarioPolicy(msg.get("scenarioPolicy").asText());
+        if (msg.hasNonNull("autoScenario")) settings.autoScenario(msg.get("autoScenario").asBoolean());
+        if (msg.hasNonNull("opponentName")) settings.opponentName(msg.get("opponentName").asText());
+        if (msg.hasNonNull("personality")) settings.personality(msg.get("personality").asText());
+        if (msg.hasNonNull("championshipRound")) settings.championshipRound(msg.get("championshipRound").asInt(0));
+        if (msg.hasNonNull("championshipRunId")) settings.championshipRunId(msg.get("championshipRunId").asText());
+        return settings;
     }
 
     private static GameType game(JsonNode msg) {

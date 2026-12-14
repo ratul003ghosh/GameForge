@@ -58,21 +58,26 @@ public class RoomManager {
     public void create(ClientSession session, GameType game, Difficulty difficulty, int rounds,
                        boolean isPublic, int bots, boolean startNow,
                        String mode, String desk, int timer, String teams) {
+        RoomSettings settings = new RoomSettings(game, difficulty, rounds, isPublic, mode, desk, timer, teams);
+        createWithSettings(session, settings, bots, startNow);
+    }
+
+    public void createWithSettings(ClientSession session, RoomSettings settings, int bots, boolean startNow) {
         if (rooms.size() >= properties.game().maxRooms()) {
             session.send(Messages.error("SERVER_FULL", "The server has too many rooms open. Try again in a minute."));
             return;
         }
         leaveCurrent(session);
         int botCount = Math.max(0, Math.min(GameRoom.MAX_SEATS - 1, bots));
-        RoomSettings settings = new RoomSettings(game, difficulty, rounds, isPublic, mode, desk, timer, teams);
         GameRoom room;
         String code;
         do {
             code = newCode();
             room = new GameRoom(code, settings, aiExecutor, history, properties.game(), this::onRoomClosed);
         } while (rooms.putIfAbsent(code, room) != null);
-        log.info("Room {} created by {} ({}, {} bots, {} mode, {} desk, {} diff)",
-                code, session.name(), game, botCount, settings.mode(), settings.desk(), settings.difficulty());
+        log.info("Room {} created by {} ({}, {} bots, {} mode, {} desk, {} diff, champRound={})",
+                code, session.name(), settings.game(), botCount, settings.mode(), settings.desk(),
+                settings.difficulty(), settings.championshipRound());
         room.open(session, botCount, startNow);
     }
 

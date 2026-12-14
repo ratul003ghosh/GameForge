@@ -31,7 +31,10 @@ public record GameType(
     }
 
     public String name() {
-        return id != null ? id.toUpperCase().replace('-', '_') : "";
+        if (id == null) return "";
+        if ("dots-boxes".equals(id) || "dots-and-boxes".equals(id)) return "DOTS_AND_BOXES";
+        if ("pen-fight".equals(id) || "desk-duel".equals(id)) return "DESK_DUEL";
+        return id.toUpperCase().replace('-', '_');
     }
 
     public static java.util.List<GameType> values() {

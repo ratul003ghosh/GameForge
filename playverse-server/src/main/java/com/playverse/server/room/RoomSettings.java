@@ -14,6 +14,13 @@ public final class RoomSettings {
     private String desk = "office";
     private int timer = 15;
     private String teams = "ffa";
+    private String scenarioSeed;
+    private String scenarioPolicy = "FREE_PLAY";
+    private boolean autoScenario;
+    private String opponentName;
+    private String personality = "BALANCED";
+    private int championshipRound;
+    private String championshipRunId;
 
     public RoomSettings(GameType game, Difficulty difficulty, int rounds, boolean isPublic) {
         this.game = game;
@@ -24,10 +31,7 @@ public final class RoomSettings {
 
     public RoomSettings(GameType game, Difficulty difficulty, int rounds, boolean isPublic,
                         String mode, String desk, int timer, String teams) {
-        this.game = game;
-        this.difficulty = difficulty;
-        this.rounds = normaliseRounds(rounds);
-        this.isPublic = isPublic;
+        this(game, difficulty, rounds, isPublic);
         if (mode != null && !mode.isBlank()) this.mode = mode.toLowerCase();
         if (desk != null && !desk.isBlank()) this.desk = desk.toLowerCase();
         this.timer = timer;
@@ -49,6 +53,13 @@ public final class RoomSettings {
     public String desk() { return desk; }
     public int timer() { return timer; }
     public String teams() { return teams; }
+    public String scenarioSeed() { return scenarioSeed; }
+    public String scenarioPolicy() { return scenarioPolicy; }
+    public boolean autoScenario() { return autoScenario; }
+    public String opponentName() { return opponentName; }
+    public String personality() { return personality; }
+    public int championshipRound() { return championshipRound; }
+    public String championshipRunId() { return championshipRunId; }
 
     public void game(GameType game) { this.game = game; }
     public void difficulty(Difficulty difficulty) { this.difficulty = difficulty; }
@@ -58,4 +69,15 @@ public final class RoomSettings {
     public void desk(String desk) { if (desk != null && !desk.isBlank()) this.desk = desk.toLowerCase(); }
     public void timer(int timer) { this.timer = timer; }
     public void teams(String teams) { if (teams != null && !teams.isBlank()) this.teams = teams.toLowerCase(); }
+    public void scenarioSeed(String scenarioSeed) { this.scenarioSeed = scenarioSeed; }
+    public void scenarioPolicy(String scenarioPolicy) {
+        if (scenarioPolicy != null && !scenarioPolicy.isBlank()) this.scenarioPolicy = scenarioPolicy;
+    }
+    public void autoScenario(boolean autoScenario) { this.autoScenario = autoScenario; }
+    public void opponentName(String opponentName) { this.opponentName = opponentName; }
+    public void personality(String personality) {
+        if (personality != null && !personality.isBlank()) this.personality = personality;
+    }
+    public void championshipRound(int championshipRound) { this.championshipRound = championshipRound; }
+    public void championshipRunId(String championshipRunId) { this.championshipRunId = championshipRunId; }
 }
