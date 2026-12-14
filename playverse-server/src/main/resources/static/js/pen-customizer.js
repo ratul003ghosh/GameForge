@@ -635,9 +635,40 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAiModal();
   });
 
+  const freeScenarioBtn = document.getElementById('freePlayRandomScenarioBtn');
+  const freeScenarioTag = document.getElementById('freePlayScenarioTag');
+  const freeScenarioField = document.getElementById('freePlayScenarioField');
+  if (freeScenarioBtn) {
+    freeScenarioBtn.addEventListener('click', async () => {
+      try {
+        const res = await fetch('api/scenarios/generate?policy=FREE_PLAY');
+        const sc = await res.json();
+        aiState.desk = sc.desk;
+        aiState.mode = sc.mode;
+        aiState.scenarioSeed = String(sc.seed);
+        aiState.scenarioPolicy = 'FREE_PLAY';
+        aiState.autoScenario = false;
+        aiState.personality = sc.personality;
+        if (freeScenarioTag) {
+          freeScenarioTag.textContent = `${sc.title} · Seed ${sc.seed} (${sc.personality})`;
+        }
+        renderAiModal();
+      } catch {
+        if (freeScenarioTag) freeScenarioTag.textContent = 'Could not generate scenario';
+      }
+    });
+  }
+
   openAiBtn?.addEventListener('click', () => {
     const checkedGame = document.querySelector('#gamePicker input[name="game"]:checked');
     if (checkedGame) aiState.game = checkedGame.value;
+    aiState.championshipRound = 0;
+    aiState.championshipRunId = null;
+    aiState.opponentName = null;
+    aiState.scenarioSeed = null;
+    aiState.scenarioPolicy = 'FREE_PLAY';
+    if (freeScenarioField) freeScenarioField.hidden = aiState.game !== 'DESK_DUEL';
+    if (freeScenarioTag) freeScenarioTag.textContent = 'Manual setup';
     renderAiModal();
     if (aiModal) aiModal.hidden = false;
   });

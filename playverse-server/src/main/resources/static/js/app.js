@@ -39,6 +39,7 @@ const app = {
   state: null,          // last STATE message body
   over: null,           // last MATCH_OVER message
   view: 'home',
+  paused: false,
   pendingJoin: new URLSearchParams(location.search).get('room'),
   wasInRoom: false,
 };
@@ -145,8 +146,15 @@ function readPick() {
       rounds: Number(ai.rounds) || 3,
       mode: ai.mode || 'classic',
       desk: ai.desk || 'office',
-      timer: Number(ai.timer) || 15,
-      teams: ai.teams || 'ffa'
+      timer: ai.timer === 'off' ? 0 : (Number(ai.timer) || 15),
+      teams: ai.teams || 'ffa',
+      scenarioSeed: ai.scenarioSeed ?? null,
+      scenarioPolicy: ai.scenarioPolicy || 'FREE_PLAY',
+      autoScenario: Boolean(ai.autoScenario),
+      opponentName: ai.opponentName || null,
+      personality: ai.personality || 'BALANCED',
+      championshipRound: Number(ai.championshipRound) || 0,
+      championshipRunId: ai.championshipRunId || null
     };
   }
   return {
@@ -367,24 +375,25 @@ function renderGame() {
   let text = '';
   let dot = null;
   if (mine) {
-    text = 'Your turn!';
+    text = 'Your Turn';
     dot = turn;
   } else if (st.phase === 'PLAYING' && turn) {
-    text = turn.bot || turn.replacedByBot ? `${turn.name}…` : `${turn.name}'s turn`;
+    text = turn.bot || turn.replacedByBot ? `${turn.name} thinking` : `${turn.name}'s Turn`;
     dot = turn;
   } else if (st.phase === 'MOVING') {
-    text = '\u{1F4A8} Flick!';
+    text = 'In Motion';
   } else if (st.phase === 'ROUND_OVER' || st.phase === 'MATCH_OVER') {
     const isWin = st.outcome?.winners?.includes(st.you);
-    text = isWin ? '🏆 Round won!' : 'Round over';
+    text = isWin ? 'Round Won' : 'Round Over';
   }
   $('turnBanner').classList.toggle('mine', mine);
   $('turnPill').hidden = !text;
   $('turnText').textContent = text;
   $('turnDot').hidden = !dot;
   if (dot) $('turnDot').style.background = dot.color;
-  $('hintPill').hidden = !mine;
-  $('hintPill').textContent = mine ? HINTS[st.game] : '';
+  $('hintPill').hidden = false;
+  $('hintPill').classList.toggle('is-visible', mine);
+  $('hintPill').textContent = mine ? HINTS[st.game] : '\u00A0';
 
   // players along the bottom
   const strip = $('scoreStrip');
@@ -415,10 +424,11 @@ function renderGame() {
 
   board.setState(st);
   updateTimer();
+  window.dispatchEvent(new CustomEvent('playverse:state', { detail: st }));
 }
 
 function scoreText(game, p) {
-  if (game === 'DOTS_AND_BOXES' || game === 'BULLSEYE') return String(p.points);
+  if (game === 'DOTS_AND_BOXES' || game === 'BULLSEYE') return String((p.points || 0) + (p.roundPoints || 0));
   return `${TROPHY}${p.wins}`;
 }
 
@@ -429,7 +439,7 @@ function scoreTitle(game) {
 // ------------------------------------------------------------------ sounds that follow the game
 
 function playStateSounds(prev, st) {
-  if (!prev || prev.game !== st.game) return;
+  if (!prev || prev.game !== st.game || app.paused || st.paused) return;
   const b = st.board;
   const pb = prev.board;
   if (st.round !== prev.round) return; // the 'round' event plays its own sound
@@ -494,8 +504,8 @@ let lastTick = 99;
 function updateTimer() {
   const st = app.state;
   const node = $('turnTimer');
-  if (!st || st.phase !== 'PLAYING' || !st.turnEndsAt) {
-    node.textContent = '';
+  if (!st || st.phase !== 'PLAYING' || app.paused || st.paused || !st.turnEndsAt) {
+    node.textContent = (app.paused || st?.paused) ? '⏸' : '';
     node.classList.remove('low');
     turnKey = null;
     return;
@@ -730,10 +740,12 @@ socket.on('EVENT', (msg) => {
   const mine = msg.playerId === app.me?.playerId;
   const good = ['roundOver', 'bullseye', 'box'].includes(msg.kind) && mine;
   addChatLine(el('li', { class: 'event' }, msg.text));
-  if (msg.kind === 'out') sound.play('stamp');
-  if (msg.kind === 'skip') sound.play('timeout');
-  if (msg.kind === 'round') sound.play('round');
-  if (msg.kind === 'shrink') sound.play('timeout');
+  if (!app.paused) {
+    if (msg.kind === 'out') sound.play('stamp');
+    if (msg.kind === 'skip') sound.play('timeout');
+    if (msg.kind === 'round') sound.play('round');
+    if (msg.kind === 'shrink') sound.play('timeout');
+  }
   if (app.view === 'game' && msg.kind in CALLOUT_ICONS) {
     if (msg.kind === 'out') {
       callout(`💥 ${msg.text || 'Knockout!'}`, '', '- knockout -');
@@ -772,11 +784,16 @@ socket.on('CHAT_MESSAGE', (msg) => {
 socket.on('MATCH_OVER', (msg) => {
   app.over = msg;
   sound.play('fanfare');
+  if (msg.championshipRound > 0) {
+    window.dispatchEvent(new CustomEvent('playverse:match-over', { detail: { over: msg, state: app.state, me: app.me } }));
+    return;
+  }
   renderMatchOver();
 });
 
 socket.on('LEFT_ROOM', (msg) => {
   if (app.room && msg.code && msg.code !== app.room.code) return;
+  app.paused = false;
   app.room = null;
   app.state = null;
   app.over = null;
@@ -838,8 +855,22 @@ $('copyLinkBtn').addEventListener('click', async () => {
 $('leaveLobbyBtn').addEventListener('click', () => socket.send('LEAVE_ROOM'));
 $('leaveGameBtn').addEventListener('click', () => {
   if (confirm('Leave this match? A bot will finish your seat.')) {
+    app.paused = false;
     $('gameMenu').hidePopover?.();
     socket.send('LEAVE_ROOM');
+  }
+});
+
+$('gameMenu')?.addEventListener('toggle', (e) => {
+  const isSolo = document.body.dataset.solo === '1';
+  if (e.newState === 'open' && isSolo && app.view === 'game') {
+    app.paused = true;
+    socket.send('PAUSE');
+    updateTimer();
+  } else if (e.newState === 'closed' && app.paused) {
+    app.paused = false;
+    socket.send('RESUME');
+    updateTimer();
   }
 });
 

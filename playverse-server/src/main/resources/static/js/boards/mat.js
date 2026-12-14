@@ -541,7 +541,10 @@ function drawPower(ctx, aim, pen, st, y, screen) {
   ctx.restore();
 }
 
+const deskDuel = makeMatRenderer('DESK_DUEL');
+
 export const matRenderers = {
   BULLSEYE: makeMatRenderer('BULLSEYE'),
-  DESK_DUEL: makeMatRenderer('DESK_DUEL'),
+  DESK_DUEL: deskDuel,
+  PEN_FIGHT: deskDuel,
 };

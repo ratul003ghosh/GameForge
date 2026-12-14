@@ -454,5 +454,6 @@ function cellCenter(i, m, top, cell) {
 export const paperRenderers = {
   TIC_TAC_TOE: ticTacToe,
   DOTS_AND_BOXES: dots,
+  DOTS_BOXES: dots,
   BINGO: bingo,
 };

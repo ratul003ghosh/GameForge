@@ -142,7 +142,8 @@
 
             <!-- Action Buttons -->
             <div class="pc-actions">
-              <button class="pc-btn pc-btn-ai" id="openAiSetupBtn" type="button">🤖 Play vs AI</button>
+              <button class="pc-btn pc-btn-champ" id="openChampLobbyBtn" type="button">🏆 Grand Rewind Championship</button>
+              <button class="pc-btn pc-btn-ai" id="openAiSetupBtn" type="button">🤖 Free Play vs AI</button>
               <button class="pc-btn pc-btn-online" id="createRoomBtn" type="button">🌐 Play Online with Friends</button>
               <button class="pc-btn pc-btn-pass" id="passPlayBtn" type="button">📱 Pass &amp; Play (same
                 device)</button>
@@ -161,6 +162,7 @@
             <!-- Bottom Utility Row -->
             <div class="pc-utils">
               <button type="button" class="pc-util-btn" id="myPenBtn">🎨 My Pen</button>
+              <button type="button" class="pc-util-btn" id="openJournalBtn">📓 Journal</button>
               <a href="#aboutSection" id="homeHowToPlayBtn" class="pc-util-btn">📖 How to Play</a>
               <button type="button" class="pc-util-btn" id="soundToggleBtn">🔊 Sound</button>
               <button type="button" class="pc-util-btn" id="fullscreenBtn">⛶ Fullscreen</button>
@@ -323,16 +325,25 @@
         <div class="pc-env-bg" id="gameEnvBg" aria-hidden="true"></div>
         <h1 class="visually-hidden" id="gameTitle">Game</h1>
         <div class="hud-top">
-          <button class="icon-btn" type="button" id="menuBtn" popovertarget="gameMenu" aria-label="Game menu"
-            title="Menu">&#9776;</button>
+          <div class="hud-left">
+            <button class="icon-btn" type="button" id="menuBtn" popovertarget="gameMenu" aria-label="Game menu"
+              title="Menu">&#9776;</button>
+            <div class="pc-champ-hud" id="champHudPill" hidden>
+              <span>Round <b id="champHudRound">1</b>/3</span>
+              <span class="pc-hud-sep">·</span>
+              <span><b id="champHudPts">0</b>/9 pts</span>
+              <button type="button" class="pc-hud-skip" id="hudSkipRoundBtn" title="Skip this round">Skip ⏭</button>
+            </div>
+          </div>
           <div class="turn-banner" id="turnBanner" aria-live="polite">
             <div class="turn-pill" id="turnPill" hidden>
               <span class="turn-dot" id="turnDot" aria-hidden="true"></span>
               <span id="turnText"></span>
               <span class="timer" id="turnTimer" role="timer" aria-label="Seconds left this turn"></span>
             </div>
-            <p class="hint-pill" id="hintPill" hidden></p>
+            <p class="hint-pill" id="hintPill" aria-hidden="true"></p>
           </div>
+          <div class="pc-ai-debug" id="aiDebugPanel" hidden></div>
           <div class="hud-right">
             <button class="icon-btn" type="button" id="soundBtn" aria-pressed="true" aria-label="Sound"
               title="Sound"><span class="snd-on" aria-hidden="true">&#128266;</span><span class="snd-off"
@@ -397,6 +408,8 @@
       <button class="btn btn-dark" type="button" id="menuHowToPlay">📖 How to Play</button>
       <button class="btn btn-dark" type="button" id="menuAimStyle">Aim style: 🏹 Pull back (slingshot)</button>
       <button class="btn btn-dark" type="button" id="menuSound">🔊 Sound on</button>
+      <button class="btn btn-dark" type="button" id="menuAiDebugBtn">🛠️ AI Debug: Off</button>
+      <button class="btn btn-dark" type="button" id="menuSkipRoundBtn" hidden>⏭ Skip Round</button>
       <button class="btn btn-dark pc-solo-only" type="button" id="menuRestartBtn">🔄 Restart match</button>
       <button class="btn btn-candy btn-coral" type="button" id="leaveGameBtn">🏠 Quit to menu</button>
     </div>
@@ -541,6 +554,14 @@
         <div class="pc-chip-row" id="aiDiffRow"></div>
       </div>
 
+      <div class="pc-field" id="freePlayScenarioField">
+        <span class="pc-label">SCENARIO GENERATOR (PEN FIGHT)</span>
+        <div class="pc-scenario-bar">
+          <button type="button" class="pc-btn-ghost pc-btn-sm" id="freePlayRandomScenarioBtn">🎲 Generate Random Scenario</button>
+          <span class="pc-scenario-seed-tag" id="freePlayScenarioTag">Manual setup</span>
+        </div>
+      </div>
+
       <div class="pc-modal-foot">
         <button type="button" class="pc-btn-ghost" id="aiBackBtn">← Back</button>
         <button type="button" class="pc-btn-save" id="startAiMatchBtn">▶ Start Match</button>
@@ -628,8 +649,101 @@
     </div>
   </div>
 
+  <!-- Grand Rewind Championship Lobby Modal -->
+  <div class="pc-modal-backdrop" id="champLobbyModal" hidden aria-modal="true" role="dialog"
+    aria-labelledby="champLobbyTitle">
+    <div class="pc-modal pc-champ-modal">
+      <div class="pc-modal-head">
+        <div>
+          <h2 class="pc-modal-title" id="champLobbyTitle">🏆 Grand Rewind Championship</h2>
+          <p class="pc-champ-sub">World 1 · Rewind Row — Kai's Journey</p>
+        </div>
+        <button type="button" class="pc-modal-close" id="closeChampLobbyBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="pc-champ-banner" id="champOverviewBanner">
+        <div class="pc-champ-score-box">
+          <span class="pc-champ-score-label">CHAMPIONSHIP SCORE</span>
+          <strong class="pc-champ-score-val"><span id="champTotalPts">0</span> / 9 pts</strong>
+          <span class="pc-champ-qualify" id="champQualifyTag">Need 5 pts to become Rewind Champion</span>
+        </div>
+        <div class="pc-champ-progress-wrap">
+          <div class="pc-champ-progress-bar"><div class="pc-champ-progress-fill" id="champProgressFill" style="width:0%"></div></div>
+          <div class="pc-champ-rules-row">
+            <span>✅ Win: <b>3 pts</b></span>
+            <span>🤝 Draw: <b>1 pt</b></span>
+            <span>❌ Loss: <b>0 pts</b></span>
+            <span>👑 9/9: <b>Perfect Champion</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">TOURNAMENT DIFFICULTY <small id="champDiffLockNote">(locked for run)</small></span>
+        <div class="pc-chip-row" id="champDiffRow"></div>
+      </div>
+
+      <div class="pc-champ-rounds" id="champRoundsList"></div>
+
+      <div class="pc-modal-foot">
+        <button type="button" class="pc-btn-ghost" id="champResetBtn">🔄 New Run / Retry</button>
+        <div class="pc-modal-foot-right">
+          <button type="button" class="pc-btn-ghost" id="champJournalBtn">📓 Journal &amp; Rewards</button>
+          <button type="button" class="pc-btn-save" id="champContinueBtn">▶ Continue Championship</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pre-Match Opponent & Scenario Preview Modal -->
+  <div class="pc-modal-backdrop" id="scenarioPreviewModal" hidden aria-modal="true" role="dialog"
+    aria-labelledby="scenarioPreviewTitle">
+    <div class="pc-modal pc-scenario-modal">
+      <div class="pc-modal-head">
+        <h2 class="pc-modal-title" id="scenarioPreviewTitle">⚔️ Match Briefing</h2>
+        <button type="button" class="pc-modal-close" id="closeScenarioModalBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="pc-briefing-card" id="scenarioBriefingBody"></div>
+
+      <div class="pc-modal-foot">
+        <button type="button" class="pc-btn-ghost" id="scenarioBackBtn">← Back</button>
+        <button type="button" class="pc-btn-save" id="scenarioLaunchBtn">▶ Enter Arena</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Championship Round Result & Victory Reward Modal -->
+  <div class="pc-modal-backdrop" id="champResultModal" hidden aria-modal="true" role="dialog"
+    aria-labelledby="champResultTitle">
+    <div class="pc-modal pc-result-modal">
+      <div class="pc-modal-head">
+        <h2 class="pc-modal-title" id="champResultTitle">🏅 Round Complete</h2>
+        <button type="button" class="pc-modal-close" id="closeChampResultBtn" aria-label="Close">✕</button>
+      </div>
+      <div id="champResultBody"></div>
+      <div class="pc-modal-foot" id="champResultActions"></div>
+    </div>
+  </div>
+
+  <!-- Kai's Journal & Story Reward Modal -->
+  <div class="pc-modal-backdrop" id="journalModal" hidden aria-modal="true" role="dialog"
+    aria-labelledby="journalModalTitle">
+    <div class="pc-modal pc-journal-modal">
+      <div class="pc-modal-head">
+        <h2 class="pc-modal-title" id="journalModalTitle">📓 Kai's Journal &amp; Relics</h2>
+        <button type="button" class="pc-modal-close" id="closeJournalBtn" aria-label="Close">✕</button>
+      </div>
+      <div id="journalBody"></div>
+      <div class="pc-modal-foot">
+        <button type="button" class="pc-btn-save" id="journalBackBtn">← Back</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="js/app.js"></script>
   <script type="module" src="js/pen-customizer.js"></script>
+  <script type="module" src="js/championship.js"></script>
 </body>
 
 </html>

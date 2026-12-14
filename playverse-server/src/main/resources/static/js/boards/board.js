@@ -53,10 +53,12 @@ export class Board {
     const prev = this.state;
     if (state.game !== this.game) {
       this.game = state.game;
-      this.renderer = RENDERERS[state.game];
-      this.renderer.reset?.();
+      this.renderer = RENDERERS[state.game] || null;
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.renderer?.reset?.();
     }
     this.state = state;
+    if (!this.renderer) return;
     this.renderer.onState?.(state, prev && prev.game === state.game ? prev : null, this);
     this.fit();
   }
@@ -133,6 +135,16 @@ export class Board {
     if (!this.renderer || !this.state) return;
     const availW = Math.max(240, this.wrap.clientWidth - 8);
     const availH = Math.max(240, this.wrap.clientHeight - 14); // room for the desk's lip
+    if (this.lastFittedGame === this.game
+      && Math.abs(availW - (this.lastAvailW || 0)) < 2
+      && Math.abs(availH - (this.lastAvailH || 0)) < 2
+      && this.cssW > 0) {
+      this.redraw();
+      return;
+    }
+    this.lastFittedGame = this.game;
+    this.lastAvailW = availW;
+    this.lastAvailH = availH;
     const aspect = this.renderer.aspect(this.state, availW / availH);
 
     // Paper games: a desk wider than the sheet with everyone's pen beside it (landscape),
