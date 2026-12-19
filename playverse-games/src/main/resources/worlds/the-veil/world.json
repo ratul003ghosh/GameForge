@@ -1,0 +1,14 @@
+{
+  "id": "the-veil",
+  "name": "The Veil",
+  "subtitle": "The Enigma Domain",
+  "description": "Shadowed corridors, hidden vaults, and cipher-solving challenges in an eerie noir atmosphere.",
+  "enabled": true,
+  "order": 3,
+  "entryScene": "veil_gateway",
+  "assetPath": "assets/worlds/the-veil",
+  "gameIds": [
+    "mystery-hunter",
+    "mystery-vault"
+  ]
+}

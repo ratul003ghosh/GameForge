@@ -1,0 +1,16 @@
+{
+  "id": "rewind-row",
+  "name": "Rewind Row",
+  "subtitle": "The Nostalgia Playground",
+  "description": "Relive classroom breaks and tabletop classics with paper, pens, and school desks.",
+  "enabled": true,
+  "order": 1,
+  "entryScene": "rewind_row_hub",
+  "assetPath": "assets/worlds/rewind-row",
+  "gameIds": [
+    "pen-fight",
+    "tic-tac-toe",
+    "dots-boxes",
+    "bingo"
+  ]
+}

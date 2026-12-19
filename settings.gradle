@@ -1,0 +1,7 @@
+rootProject.name = 'playverse'
+
+include 'playverse-shared'
+include 'playverse-game-api'
+include 'playverse-games'
+include 'playverse-server'
+include 'playverse-desktop'

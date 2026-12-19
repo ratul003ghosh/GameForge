@@ -1,0 +1,20 @@
+{
+  "id": "dots-boxes",
+  "name": "Dots & Boxes",
+  "description": "Connect the grid dots, close the boxes, and capture the board territory.",
+  "worldId": "rewind-row",
+  "enabled": true,
+  "category": "NOSTALGIA",
+  "gameType": "STRATEGY",
+  "providerId": "dots-boxes-provider",
+  "assetPath": "assets/games/dots-boxes",
+  "difficultyLevels": [
+    "EASY",
+    "NORMAL",
+    "HARD"
+  ],
+  "supportedModes": [
+    "SINGLE_PLAYER",
+    "MULTIPLAYER"
+  ]
+}

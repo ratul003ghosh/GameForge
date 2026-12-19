@@ -1,0 +1,4 @@
+com.playverse.games.penfight.PenFightProvider
+com.playverse.games.tictactoe.TicTacToeProvider
+com.playverse.games.dotsboxes.DotsBoxesProvider
+com.playverse.games.bingo.BingoProvider

@@ -1,0 +1,14 @@
+{
+  "id": "wonderwild",
+  "name": "Wonderwild",
+  "subtitle": "The Realm of Curiosity",
+  "description": "Magical alchemical puzzles, enchanted forests, and arcane mysteries waiting to be solved.",
+  "enabled": true,
+  "order": 2,
+  "entryScene": "wonderwild_entry",
+  "assetPath": "assets/worlds/wonderwild",
+  "gameIds": [
+    "potion-masters-trial",
+    "circuit-rescue"
+  ]
+}

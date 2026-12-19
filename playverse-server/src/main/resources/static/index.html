@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PlayVerse: pen-and-paper games, played live</title>
+  <meta name="description"
+    content="Tic-Tac-Toe, Dots & Boxes, Bingo, Bullseye and Desk Duel for 2 to 6 players. Play bots or friends in real time.">
+  <meta name="theme-color" content="#0D0A22">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/custom.css">
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="PlayVerse home">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 3 L57 17.5 L57 46.5 L32 61 L7 46.5 L7 17.5 Z" fill="#241C47" stroke="#FF8A5C" stroke-width="5"
+          stroke-linejoin="round" />
+        <path d="M32 14 L43 31 L32 49 L21 31 Z" fill="#FFD23F" />
+        <path d="M32 21 L32 35" stroke="#241C47" stroke-width="3" stroke-linecap="round" />
+      </svg>
+      <span class="brand-word"><span class="word-ink">Play</span><span class="word-arena">Verse</span></span>
+    </a>
+    <div class="topbar-right">
+      <span class="conn-pill" id="connPill" data-state="connecting">Connecting</span>
+      <button class="btn btn-dark" id="monitorBtn" type="button" popovertarget="monitor"><span class="label-long">Server
+          monitor</span><span class="label-short">Server</span></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="stage" id="stage" data-view="home">
+
+      <!-- ============================ HOME ============================ -->
+      <section class="view view-home" id="view-home" aria-labelledby="homeTitle">
+
+        <div class="pc-home-shell">
+          <!-- Blurred animated desk background (Pic 1) -->
+          <div class="pc-bg-desk" aria-hidden="true">
+            <svg class="pc-bg-svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="deskWood" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#9A6132" />
+                  <stop offset="50%" stop-color="#7F4B23" />
+                  <stop offset="100%" stop-color="#613718" />
+                </linearGradient>
+              </defs>
+              <rect x="60" y="95" width="1080" height="510" rx="22" fill="url(#deskWood)" stroke="#3D200C"
+                stroke-width="8" />
+              <g stroke="#4E2A12" stroke-width="2" opacity="0.45">
+                <line x1="60" y1="220" x2="1140" y2="220" />
+                <line x1="60" y1="350" x2="1140" y2="350" />
+                <line x1="60" y1="480" x2="1140" y2="480" />
+              </g>
+              <g class="pc-float-slow">
+                <circle cx="350" cy="390" r="34" fill="#F1EFE7" stroke="#CBD5E1" stroke-width="6" />
+                <circle cx="350" cy="390" r="14" fill="#7F4B23" />
+              </g>
+              <g transform="translate(270 210) rotate(36)" class="pc-float-med">
+                <rect x="0" y="0" width="150" height="14" rx="5" fill="#1E40AF" />
+                <rect x="118" y="0" width="32" height="14" rx="2" fill="#111827" />
+                <polygon points="150,2 172,7 150,12" fill="#CBD5E1" />
+              </g>
+              <g transform="translate(180 560) rotate(-52)" class="pc-float-slow">
+                <rect x="0" y="0" width="140" height="13" rx="3" fill="#EAB308" />
+                <rect x="0" y="0" width="16" height="13" rx="3" fill="#F48FB1" />
+                <polygon points="140,1 162,6.5 140,12" fill="#E6C29F" />
+              </g>
+              <g transform="translate(880 260) rotate(-18)" class="pc-float-med">
+                <rect x="0" y="0" width="145" height="14" rx="6" fill="#DC2626" />
+                <rect x="20" y="-3" width="36" height="4" rx="2" fill="#E2E8F0" />
+                <polygon points="145,2 168,7 145,12" fill="#CBD5E1" />
+              </g>
+              <circle cx="960" cy="430" r="24" fill="#2563EB" opacity="0.85" />
+              <circle cx="960" cy="430" r="10" fill="#1E3A8A" />
+              <circle cx="840" cy="210" r="20" fill="#E2E8F0" opacity="0.7" />
+            </svg>
+          </div>
+          <div class="pc-card">
+            <div class="pc-logo">
+              <h1 class="pc-title" id="homeTitle">
+                <span class="pc-word-left">PLAY</span>
+                <svg class="pc-emblem" viewBox="0 0 64 64" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="emblemRim" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#FFB547" />
+                      <stop offset=".5" stop-color="#FF5C8A" />
+                      <stop offset="1" stop-color="#8F7BFF" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M32 3 L57 17.5 L57 46.5 L32 61 L7 46.5 L7 17.5 Z" fill="#241C47" stroke="url(#emblemRim)"
+                    stroke-width="4" stroke-linejoin="round" />
+                  <path d="M22 42 L42 22" stroke="#FFB547" stroke-width="4.5" stroke-linecap="round" />
+                  <path d="M22 22 L42 42" stroke="#60A5FA" stroke-width="4.5" stroke-linecap="round" />
+                </svg>
+                <span class="pc-word-right">VERSE</span>
+              </h1>
+              <p class="pc-subtitle">Flick your pen. Smash your friends.<br>Five pen games, one desk!</p>
+              <p class="live-chip" id="heroLive" hidden></p>
+            </div>
+
+            <!-- Game Pills -->
+            <fieldset class="pc-game-pills" id="gamePicker">
+              <legend class="visually-hidden">Choose a game</legend>
+              <label class="pc-pill">
+                <input class="pick" type="radio" name="game" value="DESK_DUEL" data-min="2" data-max="6">
+                <span>⚔️ Pen Fight</span>
+              </label>
+              <label class="pc-pill">
+                <input class="pick" type="radio" name="game" value="BULLSEYE" data-min="2" data-max="6">
+                <span>🎯 Bullseye</span>
+              </label>
+              <label class="pc-pill">
+                <input class="pick" type="radio" name="game" value="TIC_TAC_TOE" data-min="2" data-max="2" checked>
+                <span>❌ Tic-Tac-Toe</span>
+              </label>
+              <label class="pc-pill">
+                <input class="pick" type="radio" name="game" value="DOTS_AND_BOXES" data-min="2" data-max="4">
+                <span>⬜ Dots &amp; Boxes</span>
+              </label>
+              <label class="pc-pill">
+                <input class="pick" type="radio" name="game" value="BINGO" data-min="2" data-max="6">
+                <span>🔢 Bingo</span>
+              </label>
+            </fieldset>
+
+            <!-- Player / Pen Preview Card -->
+            <button type="button" class="pc-pen-banner" id="openPenModalBtn">
+              <div class="pc-pen-preview-wrap" id="homePenPreview"></div>
+              <div class="pc-pen-info">
+                <div class="pc-pen-name" id="homePenName">Player</div>
+                <div class="pc-pen-sub" id="homePenType">Mechanical Pencil · tap to customize ✏️</div>
+              </div>
+            </button>
+
+            <!-- Action Buttons -->
+            <div class="pc-actions">
+              <button class="pc-btn pc-btn-champ" id="openChampLobbyBtn" type="button">🏆 Grand Rewind Championship</button>
+              <button class="pc-btn pc-btn-ai" id="openAiSetupBtn" type="button">🤖 Free Play vs AI</button>
+              <button class="pc-btn pc-btn-online" id="createRoomBtn" type="button">🌐 Play Online with Friends</button>
+              <button class="pc-btn pc-btn-pass" id="passPlayBtn" type="button">📱 Pass &amp; Play (same
+                device)</button>
+            </div>
+
+            <!-- Join Room -->
+            <form class="pc-join-form" id="joinForm" autocomplete="off">
+              <label class="pc-join-label" for="joinCode">GOT A ROOM CODE FROM A FRIEND?</label>
+              <div class="pc-join-row">
+                <input id="joinCode" class="pc-join-input" maxlength="5" placeholder="CODE" spellcheck="false"
+                  autocapitalize="characters">
+                <button class="pc-btn-join" type="submit">Join</button>
+              </div>
+            </form>
+
+            <!-- Bottom Utility Row -->
+            <div class="pc-utils">
+              <button type="button" class="pc-util-btn" id="myPenBtn">🎨 My Pen</button>
+              <button type="button" class="pc-util-btn" id="openJournalBtn">📓 Journal</button>
+              <a href="#aboutSection" id="homeHowToPlayBtn" class="pc-util-btn">📖 How to Play</a>
+              <button type="button" class="pc-util-btn" id="soundToggleBtn">🔊 Sound</button>
+              <button type="button" class="pc-util-btn" id="fullscreenBtn">⛶ Fullscreen</button>
+            </div>
+
+            <div class="pc-credit">Created with ♥</div>
+
+            <!-- Hidden/compact setup state kept for js/app.js compatibility -->
+            <div class="visually-hidden" aria-hidden="true">
+              <button id="quickPlayBtn" type="button">Play vs AI</button>
+              <input id="nameInput" maxlength="16" value="Player">
+              <div id="inkRow">
+                <input class="pick" type="radio" name="ink" value="#1F4FD1" checked>
+                <input class="pick" type="radio" name="ink" value="#D7263D">
+                <input class="pick" type="radio" name="ink" value="#13896F">
+                <input class="pick" type="radio" name="ink" value="#7B3FD1">
+                <input class="pick" type="radio" name="ink" value="#E07A12">
+                <input class="pick" type="radio" name="ink" value="#0E7C9A">
+                <input class="pick" type="radio" name="ink" value="#C2187A">
+                <input class="pick" type="radio" name="ink" value="#3D4A5C">
+              </div>
+              <button type="button" id="botsMinus">−</button>
+              <output id="botsValue">1</output>
+              <button type="button" id="botsPlus">+</button>
+              <div id="levelSeg">
+                <input class="pick" type="radio" name="level" value="EASY">
+                <input class="pick" type="radio" name="level" value="NORMAL" checked>
+                <input class="pick" type="radio" name="level" value="HARD">
+              </div>
+              <div id="roundSeg">
+                <input class="pick" type="radio" name="rounds" value="1">
+                <input class="pick" type="radio" name="rounds" value="3" checked>
+                <input class="pick" type="radio" name="rounds" value="5">
+              </div>
+            </div>
+          </div>
+
+          <!-- About / How to Play Section (Pic 2) -->
+          <section class="pc-about" id="aboutSection">
+            <h2 class="pc-about-title">PLAYVERSE</h2>
+            <p class="pc-about-lead">Flick your pen. Knock your friends off the desk.</p>
+            <p class="pc-about-text">
+              PlayVerse is a free pen-fighting &amp; pen-and-paper game you play right here in your browser or desktop
+              app,
+              with no sign-up required. Customise your pen with your own name, colours and design, then take on the AI
+              or challenge your friends.
+            </p>
+
+            <h3 class="pc-about-sub">Five games, one desk</h3>
+            <ul class="pc-about-list">
+              <li><strong>Desk Duel:</strong> flick your pen into the others. Any pen that falls off the desk is out,
+                and the last pen standing wins.</li>
+              <li><strong>Bullseye:</strong> slide your pen onto the target. The inner ring scores 10, and you can knock
+                rivals out of the rings.</li>
+              <li><strong>Tic-Tac-Toe:</strong> the classic game of three in a row, drawn on paper with your pen.</li>
+              <li><strong>Dots &amp; Boxes:</strong> draw lines between dots and close boxes to win them, for 2 to 4
+                players.</li>
+              <li><strong>Bingo:</strong> the pen-and-paper classic. Everyone gets a 1 to 25 card, takes turns calling
+                numbers, and the first to cross out 5 lines shouts BINGO.</li>
+            </ul>
+
+            <h3 class="pc-about-sub">Play with friends</h3>
+            <p class="pc-about-text">
+              Tap <strong>Play Online with Friends</strong> and send the 5-letter room code to up to 5 friends.
+              Chat during the match, or play against the AI anytime.
+            </p>
+          </section>
+        </div>
+
+        <aside class="live" hidden aria-label="Live on the server">
+          <section class="card live-card" aria-labelledby="roomsTitle">
+            <h2 class="label" id="roomsTitle">Rooms waiting for players</h2>
+            <ul class="room-list" id="roomList"></ul>
+          </section>
+          <section class="card live-card" aria-labelledby="boardTitle">
+            <h2 class="label" id="boardTitle">Most wins</h2>
+            <ol class="leaderboard" id="leaderboard"></ol>
+          </section>
+          <section class="card live-card" aria-labelledby="recentTitle">
+            <h2 class="label" id="recentTitle">Just finished</h2>
+            <ul class="recent-list" id="recentMatches"></ul>
+          </section>
+        </aside>
+      </section>
+
+      <!-- ============================ LOBBY ============================ -->
+      <section class="view view-lobby card" id="view-lobby" aria-labelledby="lobbyTitle">
+        <div class="lobby-head">
+          <div>
+            <h1 class="lobby-title" id="lobbyTitle">Your room</h1>
+            <p class="muted" id="lobbyHint">Send the code to friends. Desktop players type it into the app; browser
+              players can use the invite link.</p>
+          </div>
+          <div class="code-box">
+            <span class="room-code" id="lobbyCode" aria-live="polite">-----</span>
+            <button class="btn btn-candy btn-sky btn-small" type="button" id="copyLinkBtn">Copy invite link</button>
+          </div>
+        </div>
+
+        <section class="lobby-sec" aria-labelledby="seatsTitle">
+          <div class="sec-head">
+            <h2 class="label" id="seatsTitle">Players <span class="count" id="seatCount"></span></h2>
+          </div>
+          <ul class="seat-list" id="seatList"></ul>
+          <button class="btn btn-dark btn-small add-bot" type="button" id="addBotBtn" data-host-only><span
+              aria-hidden="true">+</span> Add a bot</button>
+        </section>
+
+        <section class="lobby-sec" aria-labelledby="matchTitle">
+          <h2 class="label" id="matchTitle">Game</h2>
+          <div class="lobby-games" id="lobbyGames" role="radiogroup" aria-labelledby="matchTitle">
+            <label><input class="pick" type="radio" name="lobbyGame" value="TIC_TAC_TOE"><span
+                class="lg-name">Tic-Tac-Toe</span><small>2 players</small></label>
+            <label><input class="pick" type="radio" name="lobbyGame" value="DOTS_AND_BOXES"><span class="lg-name">Dots
+                &amp; Boxes</span><small>2 to 4 players</small></label>
+            <label><input class="pick" type="radio" name="lobbyGame" value="BINGO"><span
+                class="lg-name">Bingo</span><small>2 to 6 players</small></label>
+            <label><input class="pick" type="radio" name="lobbyGame" value="BULLSEYE"><span
+                class="lg-name">Bullseye</span><small>2 to 6 players</small></label>
+            <label><input class="pick" type="radio" name="lobbyGame" value="DESK_DUEL"><span class="lg-name">Desk
+                Duel</span><small>2 to 6 players</small></label>
+          </div>
+          <div class="setup-row">
+            <div class="field">
+              <span class="label" id="lobbyLevelLabel">Bot level</span>
+              <div class="chips" id="lobbyLevel" role="radiogroup" aria-labelledby="lobbyLevelLabel">
+                <label><input class="pick" type="radio" name="lobbyLevel" value="EASY"><span>Easy</span></label>
+                <label><input class="pick" type="radio" name="lobbyLevel" value="NORMAL"
+                    checked><span>Normal</span></label>
+                <label><input class="pick" type="radio" name="lobbyLevel" value="HARD"><span>Hard</span></label>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label" id="lobbyRoundsLabel">Match length</span>
+              <div class="chips" id="lobbyRounds" role="radiogroup" aria-labelledby="lobbyRoundsLabel">
+                <label><input class="pick" type="radio" name="lobbyRounds" value="1"><span>1 round</span></label>
+                <label><input class="pick" type="radio" name="lobbyRounds" value="3" checked><span>3
+                    rounds</span></label>
+                <label><input class="pick" type="radio" name="lobbyRounds" value="5"><span>5 rounds</span></label>
+              </div>
+            </div>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="lobbyPublic">
+            <span>List this room on the home page</span>
+          </label>
+        </section>
+
+        <div class="lobby-foot">
+          <button class="btn btn-dark" type="button" id="leaveLobbyBtn"><span aria-hidden="true">←</span> Leave
+            room</button>
+          <p class="muted" id="startHint"></p>
+          <button class="btn btn-candy btn-coral" type="button" id="startBtn" data-host-only>Start match</button>
+        </div>
+      </section>
+
+      <!-- ============================ GAME ============================ -->
+      <!-- Game: a full-screen desk. The top bar holds the menu, whose turn it is, sound and full screen. -->
+      <section class="view view-game" id="view-game" aria-labelledby="gameTitle">
+        <div class="pc-env-bg" id="gameEnvBg" aria-hidden="true"></div>
+        <h1 class="visually-hidden" id="gameTitle">Game</h1>
+        <div class="hud-top">
+          <div class="hud-left">
+            <button class="icon-btn" type="button" id="menuBtn" popovertarget="gameMenu" aria-label="Game menu"
+              title="Menu">&#9776;</button>
+            <div class="pc-champ-hud" id="champHudPill" hidden>
+              <span>Round <b id="champHudRound">1</b>/3</span>
+              <span class="pc-hud-sep">·</span>
+              <span><b id="champHudPts">0</b>/9 pts</span>
+              <button type="button" class="pc-hud-skip" id="hudSkipRoundBtn" title="Skip this round">Skip ⏭</button>
+            </div>
+          </div>
+          <div class="turn-banner" id="turnBanner" aria-live="polite">
+            <div class="turn-pill" id="turnPill" hidden>
+              <span class="turn-dot" id="turnDot" aria-hidden="true"></span>
+              <span id="turnText"></span>
+              <span class="timer" id="turnTimer" role="timer" aria-label="Seconds left this turn"></span>
+            </div>
+            <p class="hint-pill" id="hintPill" aria-hidden="true"></p>
+          </div>
+          <div class="pc-ai-debug" id="aiDebugPanel" hidden></div>
+          <div class="hud-right">
+            <button class="icon-btn" type="button" id="soundBtn" aria-pressed="true" aria-label="Sound"
+              title="Sound"><span class="snd-on" aria-hidden="true">&#128266;</span><span class="snd-off"
+                aria-hidden="true">&#128263;</span></button>
+            <button class="icon-btn" type="button" id="fullBtn" aria-label="Full screen"
+              title="Full screen">&#9974;</button>
+          </div>
+        </div>
+        <div class="board-wrap" id="boardWrap">
+          <div class="board-frame" id="boardFrame">
+            <canvas id="board" aria-label="Game board" tabindex="0"></canvas>
+            <div class="callout-layer" id="callouts" aria-hidden="true"></div>
+          </div>
+        </div>
+        <ol class="score-strip" id="scoreStrip" aria-label="Players and scores"></ol>
+
+        <!-- Reactions and chat: the trays open and close with plain checkboxes (see .fabs in app.css) -->
+        <div class="fabs">
+          <div class="react">
+            <input class="pick" type="checkbox" id="reactToggle">
+            <div class="react-tray" id="reactTray" aria-label="Send a reaction">
+              <button type="button" data-emoji="😀" aria-label="React 😀">😀</button>
+              <button type="button" data-emoji="😂" aria-label="React 😂">😂</button>
+              <button type="button" data-emoji="😮" aria-label="React 😮">😮</button>
+              <button type="button" data-emoji="😎" aria-label="React 😎">😎</button>
+              <button type="button" data-emoji="😭" aria-label="React 😭">😭</button>
+              <button type="button" data-emoji="😡" aria-label="React 😡">😡</button>
+              <button type="button" data-emoji="👍" aria-label="React 👍">👍</button>
+              <button type="button" data-emoji="🔥" aria-label="React 🔥">🔥</button>
+            </div>
+            <label class="icon-btn fab" for="reactToggle" title="React"><span aria-hidden="true">&#128512;</span><span
+                class="visually-hidden">Reactions</span></label>
+          </div>
+          <label class="icon-btn fab chat-fab" title="Chat"><input class="pick" type="checkbox" id="chatToggle"><span
+              aria-hidden="true">&#128172;</span><span class="visually-hidden">Chat</span><span class="unread"
+              id="chatUnread" hidden></span></label>
+        </div>
+      </section>
+
+      <!-- Chat: shown beside the lobby and the game by CSS (see .stage in app.css) -->
+      <section class="card chat" id="chatPanel" aria-labelledby="chatTitle">
+        <h2 class="label" id="chatTitle">Room chat</h2>
+        <ol class="chat-log" id="chatLog" aria-live="polite"></ol>
+        <form class="chat-form" id="chatForm" autocomplete="off">
+          <label class="visually-hidden" for="chatInput">Message</label>
+          <input class="input" id="chatInput" maxlength="200" placeholder="Say something">
+          <button class="btn btn-candy btn-sky btn-small" type="submit">Send</button>
+        </form>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Game menu (native popover): resume, how to play, sound, server monitor, leave -->
+  <aside class="game-menu card pc-paused-menu" id="gameMenu" popover aria-labelledby="menuGame">
+    <h2 class="menu-title pc-paused-title" id="menuGame">⏸️ Paused</h2>
+    <p class="round-tag" id="roundTag"></p>
+    <p class="board-notes" id="boardNotes"></p>
+    <div class="menu-actions">
+      <button class="btn btn-candy btn-coral pc-solo-only" type="button" popovertarget="gameMenu" popovertargetaction="hide">▶
+        Resume</button>
+      <button class="btn btn-dark" type="button" id="menuHowToPlay">📖 How to Play</button>
+      <button class="btn btn-dark" type="button" id="menuAimStyle">Aim style: 🏹 Pull back (slingshot)</button>
+      <button class="btn btn-dark" type="button" id="menuSound">🔊 Sound on</button>
+      <button class="btn btn-dark" type="button" id="menuAiDebugBtn">🛠️ AI Debug: Off</button>
+      <button class="btn btn-dark" type="button" id="menuSkipRoundBtn" hidden>⏭ Skip Round</button>
+      <button class="btn btn-dark pc-solo-only" type="button" id="menuRestartBtn">🔄 Restart match</button>
+      <button class="btn btn-candy btn-coral" type="button" id="leaveGameBtn">🏠 Quit to menu</button>
+    </div>
+  </aside>
+
+  <!-- Match result (Pic 2 Podium) -->
+  <div class="sheet-backdrop" id="matchOver" hidden>
+    <div class="sheet card pc-over-sheet" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+      <h2 class="over-title pc-over-title" id="overTitle">🏆 Match over</h2>
+      <p class="over-sub" id="overSub"></p>
+      <div class="pc-podium" id="overPodium"></div>
+      <div class="pc-over-awards" id="overAwards"></div>
+      <ol class="standings visually-hidden" id="standings"></ol>
+      <div class="sheet-actions pc-over-actions">
+        <button class="btn btn-candy btn-coral" type="button" id="rematchBtn" data-host-only>🔄 Play again</button>
+        <button class="btn btn-candy btn-sky" type="button" id="toLobbyBtn" data-host-only>⚙️ Change setup</button>
+        <button class="btn btn-dark" type="button" id="overLeaveBtn">🏠 Menu</button>
+      </div>
+      <p class="over-sub small" id="overWait"></p>
+    </div>
+  </div>
+
+  <!-- Live server monitor: a native popover, opened by the Server monitor button -->
+  <aside class="monitor" id="monitor" popover aria-labelledby="monitorTitle">
+    <div class="monitor-head">
+      <h2 id="monitorTitle">Server monitor</h2>
+      <button class="btn btn-dark btn-small" type="button" id="monitorClose" popovertarget="monitor"
+        popovertargetaction="hide">Close</button>
+    </div>
+    <p class="muted small">Live from <code>/api/server/status</code>, every 2 seconds.</p>
+    <dl class="monitor-stats" id="monitorStats"></dl>
+    <h3 class="label">Threads by job</h3>
+    <ul class="thread-bars" id="threadBars"></ul>
+  </aside>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- Customize your pen modal (Pic 3) -->
+  <div class="pc-modal-backdrop" id="penModal" hidden aria-modal="true" role="dialog" aria-labelledby="penModalTitle">
+    <div class="pc-modal">
+      <div class="pc-modal-head">
+        <h2 class="pc-modal-title" id="penModalTitle">🎨 Customize your pen</h2>
+        <button type="button" class="pc-modal-close" id="closePenModalBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="pc-desk-preview">
+        <div class="pc-desk-pen" id="modalPenPreview"></div>
+      </div>
+      <p class="pc-modal-note">Every pen is the same size and weight — only the look changes, so it's all about skill!
+      </p>
+
+      <div class="pc-field">
+        <label class="pc-label" for="penNameInput">NAME ON THE PEN</label>
+        <input id="penNameInput" class="pc-text-input" maxlength="16" placeholder="Player" autocomplete="nickname">
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">PEN DESIGN</span>
+        <div class="pc-design-grid" id="penDesignGrid"></div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">BODY COLOR</span>
+        <div class="pc-swatch-row" id="bodyColorRow"></div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">CAP &amp; TRIM COLOR</span>
+        <div class="pc-swatch-row" id="trimColorRow"></div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">DESIGN</span>
+        <div class="pc-pattern-grid" id="penPatternGrid"></div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">STICKER</span>
+        <div class="pc-sticker-row" id="penStickerRow"></div>
+      </div>
+
+      <div class="pc-modal-foot">
+        <button type="button" class="pc-btn-ghost" id="surprisePenBtn">🎲 Surprise me</button>
+        <div class="pc-modal-foot-right">
+          <button type="button" class="pc-btn-ghost" id="cancelPenBtn">Cancel</button>
+          <button type="button" class="pc-btn-save" id="savePenBtn">✅ Save pen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Play vs AI Setup Modal (Pic 2 & Pic 3) -->
+  <div class="pc-modal-backdrop" id="aiSetupModal" hidden aria-modal="true" role="dialog"
+    aria-labelledby="aiSetupTitle">
+    <div class="pc-modal pc-ai-modal">
+      <div class="pc-modal-head">
+        <h2 class="pc-modal-title" id="aiSetupTitle">🤖 Play vs AI</h2>
+        <button type="button" class="pc-modal-close" id="closeAiModalBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">CHOOSE A GAME</span>
+        <div class="pc-ai-games" id="aiGameGrid"></div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label" id="aiPlayersLabel">PLAYERS (4/6)</span>
+        <div class="pc-ai-players" id="aiPlayersList"></div>
+        <div class="pc-ai-add-row">
+          <button type="button" class="pc-btn-ghost pc-btn-sm" id="addLocalFriendBtn">+ Friend (this device)</button>
+          <button type="button" class="pc-btn-ghost pc-btn-sm" id="addAiBotBtn">+ AI bot</button>
+        </div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">GAME MODE</span>
+        <div class="pc-ai-modes" id="aiModeGrid"></div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">DESK</span>
+        <div class="pc-chip-row" id="aiDeskRow"></div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">MATCH LENGTH</span>
+        <div class="pc-chip-row" id="aiRoundsRow"></div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">TURN TIMER</span>
+        <div class="pc-chip-row" id="aiTimerRow"></div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">TEAMS</span>
+        <div class="pc-chip-row" id="aiTeamsRow"></div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">AI DIFFICULTY</span>
+        <div class="pc-chip-row" id="aiDiffRow"></div>
+      </div>
+
+      <div class="pc-field" id="freePlayScenarioField">
+        <span class="pc-label">SCENARIO GENERATOR (PEN FIGHT)</span>
+        <div class="pc-scenario-bar">
+          <button type="button" class="pc-btn-ghost pc-btn-sm" id="freePlayRandomScenarioBtn">🎲 Generate Random Scenario</button>
+          <span class="pc-scenario-seed-tag" id="freePlayScenarioTag">Manual setup</span>
+        </div>
+      </div>
+
+      <div class="pc-modal-foot">
+        <button type="button" class="pc-btn-ghost" id="aiBackBtn">← Back</button>
+        <button type="button" class="pc-btn-save" id="startAiMatchBtn">▶ Start Match</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div class="pc-modal-backdrop" id="howToPlayModal" hidden aria-modal="true" role="dialog"
+    aria-labelledby="howToPlayTitle">
+    <div class="pc-modal pc-htp-modal">
+      <div class="pc-modal-head">
+        <h2 class="pc-modal-title" id="howToPlayTitle">📖 How to Play</h2>
+        <button type="button" class="pc-modal-close" id="closeHtpBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="pc-htp-section">
+        <div class="pc-htp-cat">⚔️ PEN FIGHT &amp; 🎯 BULLSEYE</div>
+        <ol class="pc-htp-steps">
+          <li><span class="pc-step-num">1</span><span><strong>Press on your pen and drag backwards</strong> — like a
+              slingshot. (Prefer pushing? Switch to "push forward" in the in-game menu.)</span></li>
+          <li><span class="pc-step-num">2</span><span>The dotted path and the faded ghost pen show <strong>where your
+                pen will stop</strong>. A red ✕ means it would fall off.</span></li>
+          <li><span class="pc-step-num">3</span><span>Press near the <strong>end</strong> of your pen to make it
+              <strong>spin</strong>. Press the middle for a straight shot.</span></li>
+          <li><span class="pc-step-num">4</span><span><strong>Release to flick!</strong> Pens slide along their length
+              but <strong>roll</strong> when hit side-on.</span></li>
+        </ol>
+        <p class="pc-htp-p"><strong>Pen Fight:</strong> knock the other pens off the desk. Last pen standing wins the
+          round.</p>
+        <p class="pc-htp-p"><strong>Bullseye:</strong> everyone slides their pen toward the target, one at a time. Inner
+          ring 10, then 5, 3 and 1 points. Knock rivals out of the rings!</p>
+      </div>
+
+      <div class="pc-htp-section">
+        <div class="pc-htp-cat">❌ TIC-TAC-TOE</div>
+        <p class="pc-htp-p">Tap a square to draw your mark. Three in a row — across, down or diagonal — wins.</p>
+      </div>
+
+      <div class="pc-htp-section">
+        <div class="pc-htp-cat">🔢 BINGO</div>
+        <p class="pc-htp-p">Everyone gets a card with the numbers 1 to 25 in a random order. Take turns calling a number
+          by tapping it on your card, and everyone crosses it off. Each full row, column or diagonal crosses out one
+          letter of B-I-N-G-O. The first player to cross all 5 letters wins. If two players finish on the same number,
+          the one who called it wins.</p>
+      </div>
+
+      <div class="pc-htp-section">
+        <div class="pc-htp-cat">⬜ DOTS &amp; BOXES</div>
+        <p class="pc-htp-p">Tap between two dots to draw a line. Close the fourth side of a box to win it and
+          <strong>take another turn</strong>. Most boxes wins.</p>
+      </div>
+
+      <div class="pc-htp-section">
+        <div class="pc-htp-cat">PEN FIGHT MODES</div>
+        <ul class="pc-htp-list">
+          <li>🏆 <strong>Classic</strong> — Last pen standing on the desk wins the round.</li>
+          <li>💰 <strong>Bounty Hunt</strong> — +1 point per knockout, +2 for surviving. Most points wins.</li>
+          <li>📉 <strong>Shrinking Desk</strong> — The desk shrinks after every lap of turns!</li>
+          <li>🧊 <strong>Ice Desk</strong> — Super slippery. Pens slide for miles.</li>
+          <li>📚 <strong>Messy Desk</strong> — Mugs, tape &amp; erasers block the way.</li>
+          <li>⚡ <strong>Power-Up Chaos</strong> — Grab Turbo, Heavy &amp; Shield power-ups!</li>
+        </ul>
+      </div>
+
+      <div class="pc-htp-section">
+        <div class="pc-htp-cat">POWER-UPS (CHAOS MODE)</div>
+        <ul class="pc-htp-list">
+          <li>⚡ <strong>Turbo</strong> — Their next flick is 45% stronger</li>
+          <li>🏋️ <strong>Heavy</strong> — Twice as heavy for a few turns</li>
+          <li>🛡️ <strong>Shield</strong> — One free save if they fall off</li>
+        </ul>
+      </div>
+
+      <div class="pc-htp-section">
+        <div class="pc-htp-cat">PLAYING ONLINE</div>
+        <p class="pc-htp-p">Tap <strong>Play Online with Friends</strong>, share the link or the 5-letter room code with
+          up to 5 friends, and chat with the 💬 button — including quick messages you can send with one tap. The host's
+          page has to stay open during the match.</p>
+      </div>
+
+      <div class="pc-htp-foot">
+        <button type="button" class="pc-btn-save" id="htpBackBtn">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grand Rewind Championship Lobby Modal -->
+  <div class="pc-modal-backdrop" id="champLobbyModal" hidden aria-modal="true" role="dialog"
+    aria-labelledby="champLobbyTitle">
+    <div class="pc-modal pc-champ-modal">
+      <div class="pc-modal-head">
+        <div>
+          <h2 class="pc-modal-title" id="champLobbyTitle">🏆 Grand Rewind Championship</h2>
+          <p class="pc-champ-sub">World 1 · Rewind Row — Kai's Journey</p>
+        </div>
+        <button type="button" class="pc-modal-close" id="closeChampLobbyBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="pc-champ-banner" id="champOverviewBanner">
+        <div class="pc-champ-score-box">
+          <span class="pc-champ-score-label">CHAMPIONSHIP SCORE</span>
+          <strong class="pc-champ-score-val"><span id="champTotalPts">0</span> / 9 pts</strong>
+          <span class="pc-champ-qualify" id="champQualifyTag">Need 5 pts to become Rewind Champion</span>
+        </div>
+        <div class="pc-champ-progress-wrap">
+          <div class="pc-champ-progress-bar"><div class="pc-champ-progress-fill" id="champProgressFill" style="width:0%"></div></div>
+          <div class="pc-champ-rules-row">
+            <span>✅ Win: <b>3 pts</b></span>
+            <span>🤝 Draw: <b>1 pt</b></span>
+            <span>❌ Loss: <b>0 pts</b></span>
+            <span>👑 9/9: <b>Perfect Champion</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pc-field">
+        <span class="pc-label">TOURNAMENT DIFFICULTY <small id="champDiffLockNote">(locked for run)</small></span>
+        <div class="pc-chip-row" id="champDiffRow"></div>
+      </div>
+
+      <div class="pc-champ-rounds" id="champRoundsList"></div>
+
+      <div class="pc-modal-foot">
+        <button type="button" class="pc-btn-ghost" id="champResetBtn">🔄 New Run / Retry</button>
+        <div class="pc-modal-foot-right">
+          <button type="button" class="pc-btn-ghost" id="champJournalBtn">📓 Journal &amp; Rewards</button>
+          <button type="button" class="pc-btn-save" id="champContinueBtn">▶ Continue Championship</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pre-Match Opponent & Scenario Preview Modal -->
+  <div class="pc-modal-backdrop" id="scenarioPreviewModal" hidden aria-modal="true" role="dialog"
+    aria-labelledby="scenarioPreviewTitle">
+    <div class="pc-modal pc-scenario-modal">
+      <div class="pc-modal-head">
+        <h2 class="pc-modal-title" id="scenarioPreviewTitle">⚔️ Match Briefing</h2>
+        <button type="button" class="pc-modal-close" id="closeScenarioModalBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="pc-briefing-card" id="scenarioBriefingBody"></div>
+
+      <div class="pc-modal-foot">
+        <button type="button" class="pc-btn-ghost" id="scenarioBackBtn">← Back</button>
+        <button type="button" class="pc-btn-save" id="scenarioLaunchBtn">▶ Enter Arena</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Championship Round Result & Victory Reward Modal -->
+  <div class="pc-modal-backdrop" id="champResultModal" hidden aria-modal="true" role="dialog"
+    aria-labelledby="champResultTitle">
+    <div class="pc-modal pc-result-modal">
+      <div class="pc-modal-head">
+        <h2 class="pc-modal-title" id="champResultTitle">🏅 Round Complete</h2>
+        <button type="button" class="pc-modal-close" id="closeChampResultBtn" aria-label="Close">✕</button>
+      </div>
+      <div id="champResultBody"></div>
+      <div class="pc-modal-foot" id="champResultActions"></div>
+    </div>
+  </div>
+
+  <!-- Kai's Journal & Story Reward Modal -->
+  <div class="pc-modal-backdrop" id="journalModal" hidden aria-modal="true" role="dialog"
+    aria-labelledby="journalModalTitle">
+    <div class="pc-modal pc-journal-modal">
+      <div class="pc-modal-head">
+        <h2 class="pc-modal-title" id="journalModalTitle">📓 Kai's Journal &amp; Relics</h2>
+        <button type="button" class="pc-modal-close" id="closeJournalBtn" aria-label="Close">✕</button>
+      </div>
+      <div id="journalBody"></div>
+      <div class="pc-modal-foot">
+        <button type="button" class="pc-btn-save" id="journalBackBtn">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/pen-customizer.js"></script>
+  <script type="module" src="js/championship.js"></script>
+</body>
+
+</html>

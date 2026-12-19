@@ -1,0 +1,14 @@
+{
+  "id": "byteforge",
+  "name": "Byteforge",
+  "subtitle": "The Code & Algorithm Bastion",
+  "description": "Cybernetic circuitry, logic puzzles, graph traversals, and dynamic programming repair mini-games.",
+  "enabled": true,
+  "order": 4,
+  "entryScene": "byteforge_core",
+  "assetPath": "assets/worlds/byteforge",
+  "gameIds": [
+    "sort-repair",
+    "dijkstra-repair"
+  ]
+}

@@ -1,0 +1,4 @@
+dependencies {
+    implementation project(':playverse-shared')
+    implementation project(':playverse-game-api')
+}
